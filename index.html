@@ -48,6 +48,14 @@ input{width:100%;background:#f2f2f2;border:0;color:var(--t);border-radius:12px;p
 .pinm{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;white-space:nowrap;transform:translate(-50%,-100%);font-family:Cairo,sans-serif}.pinm b{background:var(--c);color:#fff;border-radius:12px;padding:3px 10px;font-size:12px}.pinm i{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:13px solid var(--c)}
 .dc{display:flex;gap:10px;align-items:center;margin:8px 0}.av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#eee}.cp{width:84px;height:56px;border-radius:12px;object-fit:cover;background:#eee}
 .locb{position:fixed;left:12px;top:calc(150px + env(safe-area-inset-top,0px));z-index:1000;width:46px;height:46px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 12px #0003;display:flex;align-items:center;justify-content:center}.locb svg{width:26px;height:26px;fill:none;stroke:#ff7a00;stroke-width:2;stroke-linecap:round}
+.aib{position:fixed;right:12px;top:calc(204px + env(safe-area-inset-top,0px));z-index:1000;background:#ff7a00;color:#fff;border:0;border-radius:24px;padding:9px 14px;box-shadow:0 2px 12px #0003;font-weight:700;font-size:14px}
+#ai{position:fixed;inset:0;background:#f6f6f6;z-index:4100;display:none;flex-direction:column}
+#ai .sh{padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));background:#fff;box-shadow:0 1px 6px #0002}
+#ams{flex:1;overflow:auto;display:flex;flex-direction:column;padding:8px 0}
+.bm{max-width:86%;padding:10px 12px;border-radius:16px;margin:5px 12px;white-space:pre-line;line-height:1.8;font-size:15px}
+.bm.bot{background:#fff;box-shadow:0 1px 4px #0002;align-self:flex-start}.bm.me{background:#ff7a00;color:#fff;align-self:flex-end}
+.ach{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px}.ach button{background:#fff;border:1px solid #ffd2a6;color:#ff7a00;border-radius:16px;padding:7px 12px;font-weight:700;font-size:13px}
+.ir{display:flex;gap:8px;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:#fff}.ir input{margin:0}.ir button{flex:none;background:#ff7a00;color:#fff;border:0;border-radius:12px;padding:0 18px;font-weight:700}
 #toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;background:#1f1f1f;color:#fff;border-radius:14px;padding:12px;z-index:5000;display:none;text-align:center}
 </style></head><body>
 <div id="map"></div><div id="pin"><b id="pl">من</b><i></i></div>
@@ -81,6 +89,7 @@ input{width:100%;background:#f2f2f2;border:0;color:var(--t);border-radius:12px;p
  <div class="w"><div class="m">رصيد المحفظة</div><div class="big" id="mb">0</div>
   <button class="main" style="margin-top:10px;font-size:15px;padding:11px" onclick="wa('بدي أشحن رصيدي. رقمي: '+(me.phone||''))">شحن الرصيد عبر واتساب</button></div>
  <div class="grp">
+  <button onclick="aiOpen()">مساعد خدني (أسئلة وأجوبة)</button>
   <button onclick="editProf()">تعديل الملف الشخصي</button>
   <button onclick="codeSheet()">كود الحسم</button>
   <button onclick="favSheet()">العناوين المفضلة</button>
@@ -109,6 +118,10 @@ input{width:100%;background:#f2f2f2;border:0;color:var(--t);border-radius:12px;p
 <div id="sr"><div class="sh"><input id="sq" placeholder="اكتب اسم المنطقة أو الشارع…" autocomplete="off"><button id="sx">إغلاق</button></div>
  <button class="lr" id="sloc" style="color:var(--g)">الانطلاق من موقعي الحالي</button><div id="rs"></div></div>
 <div id="ov"><div class="sh"><h3 id="ot" style="flex:1;margin:0"></h3><button id="ox">إغلاق</button></div><div id="ob" style="margin-top:14px"></div></div>
+<button class="aib" onclick="aiOpen()">مساعد خدني</button>
+<div id="ai"><div class="sh"><h3 style="flex:1;margin:0">مساعد خدني</h3><button onclick="$('ai').style.display='none'">إغلاق</button></div>
+ <div id="ams"></div><div class="ach" id="ach"></div>
+ <div class="ir"><input id="aq" placeholder="اكتب سؤالك عن التطبيق…" autocomplete="off"><button id="asend">إرسال</button></div></div>
 <div id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -256,5 +269,34 @@ function shareApp(){const u=location.origin+location.pathname.replace(/[^/]*$/,'
  if(navigator.share)navigator.share({title:'خدني تاكسي',text:'حمّل تطبيق خدني تاكسي بحلب',url:u}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(u);toast('تم نسخ الرابط')}}
 const INFO={terms:'باستخدامك التطبيق فأنت توافق على: إدخال بيانات صحيحة، احترام السائق والالتزام بموعد الرحلة، الدفع حسب الطريقة المختارة (كاش أو من المحفظة)، وإن الإدارة تحتفظ بحق إيقاف أي حساب يسيء الاستخدام. رصيد المحفظة يُشحن عن طريق الإدارة فقط.',about:'خدني تطبيق تكسي داخل مدينة حلب، بيوصلك بأقرب سائق بسرعة وبسعر واضح قبل ما تطلب. للاستفسار أو الشكاوى تواصل معنا عبر واتساب.'};
 function infoSheet(k){sheet(k=='terms'?'الشروط والأحكام':'حولنا','<p style="line-height:1.9">'+INFO[k]+'</p>')}
+const vp=Math.round((PRICING.vip-1)*100);
+const FAQ=[
+{q:'كيف أطلب رحلة؟',k:['كيف اطلب','طلب رحله','اطلب رحله','احجز','حجز','طريقه الطلب','كيف احجز'],a:()=>'1) من شاشة «اطلب رحلة» حرّك الخريطة أو اكتب اسم المنطقة، واضغط «تأكيد نقطة الانطلاق».\n2) حدد وجهتك بنفس الطريقة.\n3) اختر نوع السيارة (عادية أو VIP) وطريقة الدفع، واضغط «اطلب الآن».'},
+{q:'كم الأجرة؟',k:['سعر','اجره','تسعيره','بيكلف','التكلفه','تكلف','كم الاجره','فاتوره'],a:()=>`الأجرة بتنحسب حسب المسافة على الطريق الفعلي. تقريباً: 1 كم ≈ ${rnd(price(1)).toLocaleString('ar')} ${PRICING.currency}، و5 كم ≈ ${rnd(price(5)).toLocaleString('ar')} ${PRICING.currency}. السعر الدقيق بيظهر لك قبل ما تأكد الطلب.`},
+{q:'شو الفرق بين عادية وVIP؟',k:['vip','في اي بي','فرق','عاديه','نوع السياره'],a:()=>`سيارة VIP بتكون بمستوى أفضل، وأجرتها أعلى بنسبة ${vp}% عن العادية. بتختار النوع قبل ما تضغط «اطلب الآن».`},
+{q:'كيف أدفع؟',k:['دفع','ادفع','كاش','نقد','طريقه الدفع'],a:()=>'عندك خيارين: «كاش» بتدفع للسائق، أو «المحفظة» وبتنخصم من رصيدك (بتفعل إذا رصيدك يكفي الأجرة).'},
+{q:'كيف أشحن المحفظة؟',k:['محفظه','رصيد','شحن','اشحن','مصاري'],a:()=>'رصيد المحفظة بيشحنه فريق خدني: من «حسابي» اضغط «شحن الرصيد عبر واتساب» وابعت المبلغ. الرصيد بيظهر عندك بحسابك أول ما تضيفه الإدارة.'},
+{q:'كيف أستخدم كود حسم؟',k:['كود','خصم','حسم','عرض','برومو','قسيمه'],a:()=>'من «حسابي ← كود الحسم» اكتب الكود واحفظه، وبيتطبق تلقائياً على رحلتك. أو اكتبه بخانة «كود الحسم» قبل «اطلب الآن».'},
+{q:'كيف ألغي الرحلة؟',k:['الغاء','الغي','الغيت','لغي','كنسل','cancel','الغا'],a:()=>'بتقدر تلغي بزر «إلغاء الرحلة» بكرت الرحلة قبل ما يوصل السائق. إذا كنت دافع من المحفظة، بترجّع لك الإدارة المبلغ لمحفظتك.'},
+{k:['تاخر','متاخر','ما وصل','ما اجا','طول'],a:()=>'تابع موقع السائق على الخريطة. إذا تأخر كتير، تقدر تلغي الرحلة قبل ما يوصل، أو تتواصل مع الإدارة على واتساب.'},
+{k:['سائق','سايق','سواق','كابتن','وين السائق','نمره','لوحه','صوره السياره','معلومات السائق'],a:()=>'بعد ما يقبل السائق طلبك، بتشوف على الخريطة موقعه ووقت وصوله التقريبي، وبتظهر صورته واسمه ورقمه وصورة سيارته ونمرتها. ولما يوصل بيطلع صوت «بيب بيب».'},
+{k:['اشعار','تنبيه','notification','صوت','بيب'],a:()=>'فعّل الإشعارات من «حسابي ← تفعيل الإشعارات» ووافق عند السؤال. على الآيفون لازم تثبّت التطبيق على الشاشة الرئيسية أولاً.'},
+{k:['تعديل','غير اسمي','تغيير الاسم','غير رقمي','تغيير الرقم','ملف شخصي','رقمي'],a:()=>'من «حسابي ← تعديل الملف الشخصي» بتغيّر اسمك ورقم التواصل. رقم تسجيل الدخول بيضل الرقم اللي سجّلت فيه.'},
+{k:['منطقه','حلب','وين تشتغلوا','خارج','ريف','محافظه','تغطيه','مدينه'],a:()=>'الخدمة حالياً داخل مدينة حلب فقط.'},
+{k:['مفضل','عنوان محفوظ','احفظ عنوان','البيت','الشغل'],a:()=>'بعد ما تحدد وجهتك اضغط «حفظ هذه الوجهة بالمفضلة». بتلاقيها بعدين بالبحث وبـ«حسابي ← العناوين المفضلة».'},
+{k:['موقعي','gps','جي بي اس','موقع دقيق','ما بيحدد','موقع'],a:()=>'اضغط زر الهدف الأبيض على الخريطة (أو «الانطلاق من موقعي الحالي») وبيحدد موقعك بدقة. تأكد إنو GPS شغّال وإنك أعطيت المتصفح صلاحية الموقع.'},
+{k:['كلمه السر','كلمة السر','نسيت','تسجيل دخول','ما بقدر ادخل','ما بدخل'],a:()=>'حالياً ما في استرجاع تلقائي لكلمة السر. تواصل مع الإدارة على واتساب وبساعدوك.'},
+{k:['شكوى','شكويه','مشكله','سيء','تحرش','اساء','ضاع','نسيت غرض','غلط'],a:()=>'نعتذر عن أي إزعاج. ابعت شكواك مع رقم الرحلة للإدارة على واتساب (زر «تواصل مع الإدارة») وبنتابعها.'},
+];
+const nz=t=>String(t).replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
+function botAns(q){const t=nz(q);let best=null,sc=0;FAQ.forEach(f=>{let s=0;f.k.forEach(k=>{if(t.includes(nz(k)))s+=k.length>3?2:1});if(s>sc){sc=s;best=f}});return best?best.a():null}
+function say(w,t){const d=document.createElement('div');d.className='bm '+w;d.textContent=t;$('ams').appendChild(d);$('ams').scrollTop=1e9;return d}
+function waBtn(q){const b=document.createElement('button');b.className='main';b.style.cssText='margin:4px 12px;width:auto;font-size:14px;padding:10px 16px;align-self:flex-start';b.textContent='تواصل مع الإدارة';b.onclick=()=>wa('سؤالي: '+q);$('ams').appendChild(b);$('ams').scrollTop=1e9}
+function ask(q){q=q.trim();if(!q)return;say('me',q);const a=botAns(q);
+ setTimeout(()=>{if(a)say('bot',a);else{say('bot','ما قدرت أفهم سؤالك تماماً. جرّب أحد الأسئلة السريعة تحت، أو تواصل مع الإدارة.');waBtn(q)}},350)}
+function aiOpen(){$('ai').style.display='flex';if(!$('ams').children.length){say('bot','أهلاً فيك! أنا مساعد خدني. اسألني عن الطلب والأسعار والمحفظة وأكواد الحسم والإلغاء، أو اختر سؤالاً من تحت.');
+ $('ach').innerHTML='';FAQ.filter(f=>f.q).forEach(f=>{const b=document.createElement('button');b.textContent=f.q;b.onclick=()=>ask(f.q);$('ach').appendChild(b)});
+ const c=document.createElement('button');c.textContent='تواصل مع الإدارة';c.onclick=()=>wa('');$('ach').appendChild(c)}}
+$('asend').onclick=()=>{const v=$('aq').value;$('aq').value='';ask(v)};$('aq').addEventListener('keydown',e=>{if(e.key=='Enter')$('asend').click()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
