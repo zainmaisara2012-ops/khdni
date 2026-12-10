@@ -6,12 +6,12 @@
 .c{background:#fff;box-shadow:0 1px 6px #0002;border-radius:16px;padding:12px;margin:8px 0}input,button{font:inherit;border:0;border-radius:10px;padding:10px;margin:3px 0;width:100%}
 input{background:#ececec;color:#1f1f1f}button{background:#ff7a00;color:#fff;font-weight:700}.r{background:#e53935}.m{color:#777;font-size:14px}
 .s{display:flex;gap:8px}.s div{flex:1;background:#fff;box-shadow:0 1px 6px #0002;border-radius:14px;padding:10px;text-align:center}.s b{display:block;font-size:22px;color:#ff7a00}
-.tb{display:flex;gap:6px;margin:12px 0}.tb button{background:#fff;color:#1f1f1f;box-shadow:0 1px 6px #0002;padding:9px 2px;font-size:13px}.tb .on{background:#ff7a00;color:#fff}.g{display:flex;gap:6px}</style></head><body>
+.tb{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}textarea{font:inherit;border:0;border-radius:10px;padding:10px;margin:3px 0;width:100%;background:#ececec;color:#1f1f1f;min-height:90px}.tb button{background:#fff;color:#1f1f1f;box-shadow:0 1px 6px #0002;padding:9px 2px;font-size:13px;flex:1 0 28%}.tb .on{background:#ff7a00;color:#fff}.g{display:flex;gap:6px}</style></head><body>
 <div id="lg"><h2>دخول الإدارة</h2><input id="em" type="email" placeholder="الإيميل"><input id="pw" type="password" placeholder="كلمة السر"><button onclick="lg()">دخول</button></div>
 <div id="ad" hidden>
 <div class="m" id="who" style="margin-bottom:6px"></div><div class="c" id="err" hidden style="background:#ffebee;color:#c62828"></div>
 <div class="s"><div><b id="n1">0</b>طلبات اليوم</div><div><b id="n2">0</b>منتهية</div><div><b id="n3">0</b>الأرباح</div></div>
-<div class="tb"><button data-s="o" class="on">الطلبات</button><button data-s="d">السواقين</button><button data-s="u">الزبائن</button><button data-s="c">الحسم</button><button data-s="p">التسعيرة</button></div>
+<div class="tb"><button data-s="o" class="on">الطلبات</button><button data-s="d">السواقين</button><button data-s="u">الزبائن</button><button data-s="c">الحسم</button><button data-s="p">التسعيرة</button><button data-s="q">المساعد</button></div>
 <section id="so"></section>
 <section id="sd" hidden><div class="c"><input id="dn" placeholder="اسم السائق"><input id="dp" type="tel" placeholder="رقم موبايله"><input id="dk" placeholder="كلمة السر (بتنحفظ بهالجهاز بعد أول مرة)"><button onclick="addD()">إضافة سائق</button></div><div id="dl"></div></section>
 <section id="su" hidden>
@@ -33,6 +33,13 @@ input{background:#ececec;color:#1f1f1f}button{background:#ff7a00;color:#fff;font
 <div class="c"><b>تعبئة تلقائية للجدول</b><input id="pk" type="number" placeholder="سعر الكيلومتر الواحد (مثلاً 200)"><input id="pv" type="number" placeholder="زيادة سيارة VIP % (مثلاً 10)"><button onclick="fillP()">تعبئة الجدول تلقائياً</button></div>
 <div class="m" style="margin:8px 0">كل خانة هي سعر الرحلة لحد هالمسافة. عدّل أي سعر يدوياً ثم اضغط حفظ.</div>
 <button onclick="saveP()">حفظ التسعيرة</button><div id="pl" style="margin-top:8px"></div></section>
+<section id="sq" hidden>
+<div class="c"><b>إضافة سؤال وجواب لمساعد خدني</b>
+<input id="faqk" placeholder="كلمات مفتاحية مفصولة بفاصلة (مثلاً: ساعات العمل، دوام، مفتوحين)">
+<input id="faqq" placeholder="عنوان زر سريع (اختياري، مثلاً: ساعات العمل)">
+<textarea id="faqa" placeholder="الجواب اللي بيظهر للزبون"></textarea>
+<label style="display:block;margin:4px 0"><input id="faqw" type="checkbox" style="width:auto;margin-inline-end:6px">أظهر زر واتساب مع الجواب</label>
+<button onclick="addQ()">إضافة</button></div><div id="fl"></div></section>
 <button class="r" onclick="auth.signOut()">خروج</button></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -46,7 +53,7 @@ const $=i=>document.getElementById(i),inc=firebase.firestore.FieldValue.incremen
 const lg=()=>auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(()=>alert('بيانات غلط'));
 auth.onAuthStateChanged(u=>{$('lg').hidden=!!u;$('ad').hidden=!u;$('who').textContent=u?'مسجّل دخول بالإيميل: '+u.email:'';if(u&&!started){started=1;go()}});
 document.querySelectorAll('.tb button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tb button').forEach(x=>x.classList.toggle('on',x==b));
- ['o','d','u','c','p'].forEach(k=>$('s'+k).hidden=k!=b.dataset.s)});
+ ['o','d','u','c','p','q'].forEach(k=>$('s'+k).hidden=k!=b.dataset.s)});
 async function addD(){const n=$('dn').value.trim(),p=$('dp').value,k=$('dk').value;if(!n||!p||k.length<6)return alert('أكمل البيانات (كلمة السر 6 أحرف على الأقل)');
  try{const sec=firebase.apps.find(a=>a.name=='sec')||firebase.initializeApp(firebaseConfig,'sec');
   let c;try{c=await sec.auth().createUserWithEmailAndPassword(mail(p,'d'),k)}catch(e){if(e.code!='auth/email-already-in-use')throw e;c=await sec.auth().signInWithEmailAndPassword(mail(p,'d'),k)}await sec.auth().signOut();
@@ -125,6 +132,13 @@ function calcF(){const pg=+$('fp').value,pd=+$('fpd').value,cg=+$('fc').value||8
  $('pk').value=k;
  $('fr').innerHTML=(kg?`سيارة بنزين: كلفة الوقود لكل كم <b>${Math.round(fg)}</b> ← سعر مقترح <b>${kg}</b><br>`:'')+(kd?`سيارة مازوت: كلفة الوقود لكل كم <b>${Math.round(fd)}</b> ← سعر مقترح <b>${kd}</b><br>`:'')+
  `سعر الكيلومتر الموحّد المقترح: <b>${k}</b>${kg&&kd?` (متوسط حسب عدد السواقين: ${ng} بنزين، ${nd} مازوت)`:''} — انحط بخانة "سعر الكيلومتر الواحد" تحت.<br>أمثلة أجرة المواطن: 1 كم = ${rnd(k)} — 3 كم = ${rnd(k*3)} — 5 كم = ${rnd(k*5)} — 10 كم = ${rnd(k*10)}<br>هاد مجرد اقتراح وما انحفظ شي. إذا عجبك اضغط "تعبئة الجدول تلقائياً" ثم "حفظ التسعيرة". وإذا شايفه غالي على المواطن خفّض النسبة % وأعد الحساب.`}
+async function addQ(){const k=$('faqk').value.split(/[,،]/).map(x=>x.trim()).filter(Boolean),a=$('faqa').value.trim();
+ if(!k.length||!a)return alert('اكتب كلمة مفتاحية وجواباً');
+ await db.collection('faq').add({k,a,q:$('faqq').value.trim(),wa:$('faqw').checked,t:firebase.firestore.FieldValue.serverTimestamp()});
+ $('faqk').value=$('faqq').value=$('faqa').value='';$('faqw').checked=false;alert('تمت الإضافة، بيظهر للزبائن فوراً')}
+function drawQ(s){$('fl').innerHTML='';s.forEach(d=>{const x=d.data(),e=document.createElement('div');e.className='c';
+ e.innerHTML=`<b>${esc((x.k||[]).join('، '))}</b>${x.q?`<div class="m">زر: ${esc(x.q)}</div>`:''}<div style="white-space:pre-line;margin-top:4px">${esc(x.a)}</div>`;
+ const b=document.createElement('button');b.className='r';b.textContent='حذف';b.onclick=()=>confirm('حذف؟')&&d.ref.delete();e.appendChild(b);$('fl').appendChild(e)})}
 function drawP(t){$('pl').innerHTML=BOUNDS.map((b,i)=>`<div class="g" style="align-items:center"><span style="width:95px;flex:none">حتى ${b} كم</span><input id="p${i}" type="number" value="${t?t[i]:''}"></div>`).join('')}
 function fillP(){const k=+$('pk').value;if(!k)return alert('اكتب سعر الكيلومتر');BOUNDS.forEach((b,i)=>$('p'+i).value=rnd(k*b))}
 async function saveP(){const t=BOUNDS.map((b,i)=>+$('p'+i).value);if(t.some(x=>!(x>0)))return alert('كل الخانات لازم تكون أرقام أكبر من صفر');
@@ -133,6 +147,7 @@ function go(){$('dk').value=localStorage.dpw||'';
  drawP(BOUNDS.map(b=>rnd(PRICING.perKm*b)));$('pk').value=PRICING.perKm;$('pv').value=Math.round((PRICING.vip-1)*100);
  watch(db.collection('settings').doc('pricing'),'التسعيرة',s=>{if(s.exists){const d=s.data();drawP(d.table);$('pv').value=Math.round((d.vip-1)*100)}});
  watch(db.collection('settings').doc('fuel'),'أسعار الوقود',s=>{if(s.exists){const d=s.data();$('fp').value=d.price||'';$('fpd').value=d.dprice||'';$('fc').value=d.cons||'';$('fcd').value=d.dcons||'';$('fm').value=d.margin||''}});
+ watch(db.collection('faq'),'أسئلة المساعد',drawQ);
  watch(db.collection('drivers'),'السواقين',s=>{DR=s.docs;drawD();paintD()});
  watch(db.collection('shifts').where('start','>',firebase.firestore.Timestamp.fromDate(new Date(Date.now()-30*864e5))),'ساعات العمل',s=>{SH=s.docs.map(d=>d.data());drawD();paintD()});setInterval(drawD,60000);
  watch(db.collection('users'),'الزبائن',s=>{US=s.docs.map(d=>({id:d.id,...d.data()}));drawU()});
