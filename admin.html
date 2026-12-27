@@ -73,13 +73,13 @@ async function quick(){const p=nrm($('qp').value),v=+$('qa').value;if(!p||!v)ret
  $('qp').value=$('qa').value='';alert('تم. رصيد '+u.name+' الجديد: '+((u.balance||0)+v).toLocaleString('ar'))}
 function drawU(){$('ucount').textContent='عدد الزبائن المسجلين: '+US.length;const q=$('uq').value.trim(),qd=q.replace(/\D/g,'');$('phl').innerHTML=US.map(u=>`<option value="${esc(u.phone)}">${esc(u.name)}</option>`).join('');$('ul').innerHTML='';
  US.filter(u=>!q||String(u.name).includes(q)||(qd&&String(u.phone).replace(/\D/g,'').includes(qd))).forEach(u=>{const e=document.createElement('div');e.className='c';
-  e.innerHTML=`<b>${esc(u.name)}</b> ${esc(u.phone)}<div class="m">${u.createdAt?'سجّل بتاريخ '+new Date(u.createdAt.seconds*1000).toLocaleDateString('ar'):''}</div><div>الرصيد: <b>${(u.balance||0).toLocaleString('ar')}</b> ${PRICING.currency}</div><button onclick="charge('${u.id}')">شحن رصيد</button>`;$('ul').appendChild(e)})}
+  e.innerHTML=`<b>${esc(u.name)}</b> ${esc(u.phone)}${u.city?' · '+esc(u.city):''}<div class="m">${u.createdAt?'سجّل بتاريخ '+new Date(u.createdAt.seconds*1000).toLocaleDateString('ar'):''}</div><div>الرصيد: <b>${(u.balance||0).toLocaleString('ar')}</b> ${PRICING.currency}</div><button onclick="charge('${u.id}')">شحن رصيد</button>`;$('ul').appendChild(e)})}
 async function charge(id){const u=US.find(x=>x.id==id);const v=+prompt('المبلغ المراد شحنه لـ '+u.name+' (اكتب رقماً سالباً للخصم)');if(!v)return;await db.collection('users').doc(id).update({balance:inc(v)});
  await db.collection('wallet_log').add({uid:id,amount:v,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
 async function addC(){const c=$('cn').value.trim().toUpperCase(),p=+$('cp').value;if(!/^[A-Z0-9]+$/.test(c)||!(p>0&&p<=100))return alert('كود بحروف إنجليزية/أرقام ونسبة 1-100');
  await db.collection('codes').doc(c).set({percent:p,active:true});$('cn').value=$('cp').value=''}
 const fail=n=>e=>{$('err').hidden=false;$('err').textContent='تعذر قراءة '+n+' ('+e.code+')'+(e.code=='permission-denied'?' — الإيميل المكتوب بقواعد Firestore لازم يطابق بالضبط: '+auth.currentUser.email:'')},watch=(q,n,fn)=>q.onSnapshot(fn,fail(n));
-const setT=(id,t)=>db.collection('drivers').doc(id).update({carType:t}),tg=(id,a)=>db.collection('codes').doc(id).update({active:a}),delC=id=>confirm('حذف؟')&&db.collection('codes').doc(id).delete();
+const setCity=(id,c)=>c&&db.collection('drivers').doc(id).update({city:c}),setT=(id,t)=>db.collection('drivers').doc(id).update({carType:t}),tg=(id,a)=>db.collection('codes').doc(id).update({active:a}),delC=id=>confirm('حذف؟')&&db.collection('codes').doc(id).delete();
 const hrs=ms=>(ms/36e5).toFixed(1);
 function drawD(){$('dl').innerHTML='';const now=Date.now(),today=new Date().toDateString();
  DR.forEach(d=>{const x=d.data();let tot=0,td=0,on=false;
@@ -87,10 +87,10 @@ function drawD(){$('dl').innerHTML='';const now=Date.now(),today=new Date().toDa
    tot+=ms;if(new Date(st).toDateString()==today)td+=ms;if(!h.end&&h.last&&now-h.last.toMillis()<5*60000)on=true});
   const e=document.createElement('div');e.className='c';
   e.innerHTML=`<b>${esc(x.name)}</b> — ${esc(x.phone)} <span style="color:${on?'#2e7d32':'#999'};font-weight:700">${on?'● شغّال الآن':'○ متوقف'}</span>
-  <div class="m">${x.carType=='vip'?'سيارة VIP':x.carType?'سيارة عادية':'لم يحدد نوع سيارته بعد'} — ${x.fuel=='diesel'?'مازوت':x.fuel=='gasoline'?'بنزين':'وقود غير محدد'}</div>
-  <div class="m">ساعات اليوم: <b>${hrs(td)}</b> — آخر 30 يوم: <b>${hrs(tot)}</b></div><div style="color:#ff7a00;font-weight:700">اضغط هنا لمتابعة موقعه ورحلته ›</div>
+  <div class="m">${x.carType=='vip'?'سيارة VIP':x.carType?'سيارة عادية':'لم يحدد نوع سيارته بعد'} — ${x.fuel=='diesel'?'مازوت':x.fuel=='gasoline'?'بنزين':'وقود غير محدد'} — ${esc(x.city||'مدينة غير محددة')}</div>
+  <select onchange="setCity('${d.id}',this.value)"><option value="">غيّر مدينة السائق</option>${Object.keys(CITIES).map(c=>`<option>${c}</option>`).join('')}</select><div class="m">ساعات اليوم: <b>${hrs(td)}</b> — آخر 30 يوم: <b>${hrs(tot)}</b></div><div style="color:#ff7a00;font-weight:700">اضغط هنا لمتابعة موقعه ورحلته ›</div>
   ${x.carType?`<button onclick="setT('${d.id}','${x.carType=='vip'?'regular':'vip'}')">تغيير إلى ${x.carType=='vip'?'عادية':'VIP'}</button>`:''}`;
-  const b=document.createElement('button');b.className='r';b.textContent='حذف';b.onclick=()=>confirm('حذف؟')&&d.ref.delete();e.appendChild(b);e.style.cursor='pointer';e.onclick=ev=>{if(ev.target.tagName!='BUTTON')showD(d.id)};$('dl').appendChild(e)})}
+  const b=document.createElement('button');b.className='r';b.textContent='حذف';b.onclick=()=>confirm('حذف؟')&&d.ref.delete();e.appendChild(b);e.style.cursor='pointer';e.onclick=ev=>{if(!['BUTTON','SELECT','OPTION'].includes(ev.target.tagName))showD(d.id)};$('dl').appendChild(e)})}
 const mk=(p,t,c)=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="pinm" style="--c:${c}"><b>${t}</b><i></i></div>`}),interactive:false});
 async function routeOf(pts){try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);
  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pts.map(p=>p.lng+','+p.lat).join(';')}?overview=full&geometries=geojson`,{signal:ac.signal});
@@ -100,7 +100,7 @@ function calc(did){let tot=0,td=0,on=false;const now=Date.now(),today=new Date()
  SH.filter(h=>h.did==did).forEach(h=>{const st=h.start&&h.start.toMillis();if(!st)return;const en=h.end?h.end.toMillis():(h.last?h.last.toMillis():st);const ms=Math.max(0,en-st);
   tot+=ms;if(new Date(st).toDateString()==today)td+=ms;if(!h.end&&h.last&&now-h.last.toMillis()<5*60000)on=true});return{tot,td,on}}
 function showD(id){curProf=null;db.collection('profiles').doc(id).get().then(s=>{curProf=s.exists?s.data():null;paintD()}).catch(()=>{});curD=id;fitted=false;rc={k:'',c:null};curLoc=null;$('dv').hidden=false;
- if(!DM){DM=L.map('dm').setView([36.2021,37.1343],13);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(DM);DL=L.layerGroup().addTo(DM)}
+ if(!DM){DM=L.map('dm').setView([34.8,38.6],7);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(DM);DL=L.layerGroup().addTo(DM)}
  setTimeout(()=>{DM.invalidateSize();paintD()},150);
  if(dun)dun();dun=db.collection('locations').doc(id).onSnapshot(s=>{curLoc=s.exists?s.data():null;paintD()},fail('الموقع'))}
 async function resetProf(){if(!curD||!confirm('حذف بيانات سيارة هالسائق؟ رح يُطلب منه إدخالها من جديد.'))return;await db.collection('profiles').doc(curD).delete();curProf=null;paintD()}
@@ -156,7 +156,7 @@ function go(){$('dk').value=localStorage.dpw||'';
  watch(db.collection('orders').orderBy('createdAt','desc').limit(60),'الطلبات',s=>{$('so').innerHTML='';OR={};let t=0,dn=0,sum=0;const today=new Date().toDateString();
   s.forEach(d=>{const o=d.data();OR[d.id]=o;if(o.createdAt&&o.createdAt.toDate().toDateString()==today){t++;if(o.status=='done'){dn++;sum+=o.price}}
    const e=document.createElement('div');e.className='c';
-   e.innerHTML=`<b>${STATUS[o.status]}</b> · ${o.price} ${PRICING.currency}${o.carType=='vip'?' · VIP':''} · ${o.pay=='wallet'?'محفظة':'كاش'}${o.code?' · كود '+esc(o.code):''}<div class="m">${esc(o.name)} ${esc(o.phone)}</div><div class="m">${esc(o.from.text)} ← ${esc(o.to.text)}</div><div class="m">${o.driverName?'السائق: '+esc(o.driverName):''}</div>`;
+   e.innerHTML=`<b>${STATUS[o.status]}</b> · ${o.price} ${PRICING.currency}${o.carType=='vip'?' · VIP':''}${o.city?' · '+esc(o.city):''} · ${o.pay=='wallet'?'محفظة':'كاش'}${o.code?' · كود '+esc(o.code):''}<div class="m">${esc(o.name)} ${esc(o.phone)}</div><div class="m">${esc(o.from.text)} ← ${esc(o.to.text)}</div><div class="m">${o.driverName?'السائق: '+esc(o.driverName):''}</div>`;
    if(o.status=='cancelled'&&o.pay=='wallet'&&!o.refunded)e.insertAdjacentHTML('beforeend',`<button onclick="refundO('${d.id}')">ألغاه الزبون — إرجاع المبلغ للمحفظة (${o.price})</button>`);
    if(o.status!='done'&&o.status!='cancelled')e.insertAdjacentHTML('beforeend',`<button class="r" onclick="cancelO('${d.id}')">إلغاء${o.pay=='wallet'?' (مع إرجاع المبلغ)':''}</button>`);
    $('so').appendChild(e)});$('n1').textContent=t;$('n2').textContent=dn;$('n3').textContent=sum.toLocaleString('ar');paintD()})}

@@ -21,6 +21,7 @@ function mail(p,pre){return (pre||'')+String(p).replace(/\D/g,'').replace(/^(963
 const STATUS = {new:"بانتظار سائق",accepted:"السائق بالطريق إليك",arrived:"السائق وصل",done:"انتهت الرحلة",cancelled:"ملغاة"};
 function km(a,b){const R=6371,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);
 const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.3}
+const CITIES={'دمشق':[33.5138,36.2765],'ريف دمشق':[33.5716,36.4012],'حلب':[36.2021,37.1343],'حمص':[34.7324,36.7137],'حماة':[35.1318,36.7578],'اللاذقية':[35.5317,35.7921],'طرطوس':[34.8890,35.8866],'إدلب':[35.9306,36.6339],'دير الزور':[35.3359,40.1408],'الرقة':[35.9528,39.0079],'الحسكة':[36.5024,40.7477],'درعا':[32.6189,36.1021],'السويداء':[32.7090,36.5695],'القنيطرة':[33.1260,35.8240]};  // المحافظات السورية الـ14
 const BOUNDS=[0.5].concat(Array.from({length:100},(_,i)=>i+1));
 let PT=null;
 function price(d){if(PT&&PT.table&&PT.table.length===BOUNDS.length){for(let i=0;i<BOUNDS.length;i++)if(d<=BOUNDS[i])return PT.table[i];return PT.table[BOUNDS.length-1]+(d-100)*PRICING.perKm}
