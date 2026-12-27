@@ -1,10 +1,10 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>خدني - سائق</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700&display=swap" rel="stylesheet">
-<style>select{font:inherit;width:100%;border:0;border-radius:12px;padding:12px;margin:4px 0;background:#ececec;color:#1f1f1f}.pv{width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-bottom:6px;display:none}body{margin:0;background:#f6f6f6;color:#1f1f1f;font-family:Cairo,sans-serif;padding:14px}
+<style>.eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:auto!important;background:none!important;color:#ff7a00!important;padding:6px 8px!important;margin:0!important;font-size:13px;font-weight:700;box-shadow:none!important;border:0}select{font:inherit;width:100%;border:0;border-radius:12px;padding:12px;margin:4px 0;background:#ececec;color:#1f1f1f}.pv{width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-bottom:6px;display:none}body{margin:0;background:#f6f6f6;color:#1f1f1f;font-family:Cairo,sans-serif;padding:14px}
 .c{background:#fff;box-shadow:0 1px 6px #0002;border-radius:16px;padding:14px;margin:10px 0}input,button{font:inherit;width:100%;border:0;border-radius:12px;padding:12px;margin:4px 0}
 input{background:#ececec;color:#1f1f1f}button{background:#ff7a00;color:#fff;font-weight:700}a{color:#ff7a00;font-weight:700}.m{color:#777}h3{margin:0 0 6px}</style></head><body>
-<div id="login" style="display:none"><h2>دخول السائق</h2><input id="p" type="tel" placeholder="رقم الموبايل"><input id="k" type="password" placeholder="الرمز السري"><button onclick="doLogin()">دخول</button></div>
+<div id="login" style="display:none"><h2>دخول السائق</h2><input id="p" type="tel" placeholder="رقم الموبايل"><div style="position:relative"><input id="k" type="password" placeholder="الرمز السري" style="padding-left:75px"><button type="button" class="eye" onclick="togglePw('k',this)">إظهار</button></div><button onclick="doLogin()">دخول</button><button style="background:none;color:#ff7a00" onclick="forgotD()">نسيت الرمز السري؟</button></div>
 <div id="ct" style="display:none"><h2>بيانات السائق والسيارة</h2><p class="m">بتعبّيها مرة وحدة، وبتظهر للزبون لما تقبل طلبه.</p>
 <div id="ctype"><div class="m">نوع السيارة</div><div style="display:flex;gap:8px"><button id="ty-r" style="background:#8a8a8a" onclick="pickT('regular')">سيارة عادية</button><button id="ty-v" style="background:#8a8a8a" onclick="pickT('vip')">سيارة VIP</button></div></div>
 <div id="cfuel"><div class="m">نوع وقود السيارة</div><div style="display:flex;gap:8px"><button id="fu-g" style="background:#8a8a8a" onclick="pickF('gasoline')">بنزين</button><button id="fu-d" style="background:#8a8a8a" onclick="pickF('diesel')">مازوت</button></div></div>
@@ -26,6 +26,7 @@ input{background:#ececec;color:#1f1f1f}button{background:#ff7a00;color:#fff;font
 <script>
 const $=i=>document.getElementById(i);let me=null,N={},M={},shift=null,hb=null,t0=0,tm=null;const ts=()=>firebase.firestore.FieldValue.serverTimestamp();
 function wa(){window.open('https://wa.me/'+ADMIN_WHATSAPP+'?text='+encodeURIComponent('مرحباً، أنا السائق: '+me.name+' - '+me.phone),'_blank')}
+function forgotD(){window.open('https://wa.me/'+ADMIN_WHATSAPP+'?text='+encodeURIComponent('أنا سائق ونسيت الرمز السري. رقمي: '+$('p').value),'_blank')}
 function doLogin(){auth.signInWithEmailAndPassword(mail($('p').value,'d'),$('k').value).catch(e=>alert(
  ['auth/invalid-credential','auth/user-not-found','auth/wrong-password'].includes(e.code)?'الرقم أو كلمة السر غلط، أو الإدارة لم تضف حسابك بعد':
  e.code=='auth/network-request-failed'?'تأكد من الإنترنت':'خطأ: '+e.code))}
@@ -93,4 +94,8 @@ async function act(id,st){if(st=='accepted'&&!shift)return alert('فعّل زر 
  try{await db.runTransaction(async t=>{const o=(await t.get(r)).data();
   if(st=='accepted'){if(o.status!='new')throw'taken';t.update(r,{status:st,driverId:me.id,driverName:me.name,driverPhone:me.phone})}else t.update(r,{status:st})})}
  catch(e){alert(e=='taken'?'الطلب أُخذ من سائق آخر':e.message);return}if(st=='accepted')pushLoc(id)}
-</script></body></html>
+</script><script>(function(){const b=document.createElement('div');b.style.cssText='position:fixed;left:12px;right:12px;bottom:16px;background:#d32f2f;color:#fff;border-radius:14px;padding:12px;z-index:9999;display:none;text-align:center;font-family:Cairo,sans-serif';document.body.appendChild(b);
+const f=m=>{b.textContent='في خطأ، جرّب مرة تانية ('+m+')';b.style.display='block';clearTimeout(f.t);f.t=setTimeout(()=>b.style.display='none',5000)};
+addEventListener('error',e=>f(e.message));addEventListener('unhandledrejection',e=>f((e.reason&&e.reason.message)||e.reason))})();
+function togglePw(id,b){const i=document.getElementById(id),s=i.type=='password';i.type=s?'text':'password';b.textContent=s?'إخفاء':'إظهار'}</script>
+</body></html>

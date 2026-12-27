@@ -58,7 +58,8 @@ input{width:100%;background:#f2f2f2;border:0;color:var(--t);border-radius:12px;p
 .ir{display:flex;gap:8px;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:#fff}.ir input{margin:0}.ir button{flex:none;background:#ff7a00;color:#fff;border:0;border-radius:12px;padding:0 18px;font-weight:700}
 select{width:100%;background:#f2f2f2;border:0;border-radius:12px;padding:12px;margin:5px 0;font:inherit;color:var(--t)}
 #cs{position:fixed;inset:0;background:#fff;z-index:3500;display:none;align-items:center;justify-content:center;padding:24px}#cs>div{width:100%;max-width:380px;text-align:center}
-#toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;background:#1f1f1f;color:#fff;border-radius:14px;padding:12px;z-index:5000;display:none;text-align:center}
+.eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--g);font-weight:700;font-size:13px;padding:6px 8px}
+#toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom,0px));left:12px;right:12px;background:#1f1f1f;color:#fff;border-radius:14px;padding:12px;z-index:5000;display:none;text-align:center}
 </style></head><body>
 <div id="map"></div><div id="pin"><b id="pl">من</b><i></i></div>
 <div class="card" id="top">
@@ -93,6 +94,7 @@ select{width:100%;background:#f2f2f2;border:0;border-radius:12px;padding:12px;ma
  <div class="grp">
   <button onclick="aiOpen()">مساعد خدني (أسئلة وأجوبة)</button>
   <button onclick="editProf()">تعديل الملف الشخصي</button>
+  <button onclick="linkMail()">ربط بريد للاسترجاع (للحماية)</button>
   <button onclick="codeSheet()">كود الحسم</button>
   <button onclick="favSheet()">العناوين المفضلة</button>
  </div>
@@ -114,8 +116,9 @@ select{width:100%;background:#f2f2f2;border:0;border-radius:12px;padding:12px;ma
 <div id="auth"><div>
  <div class="logo">خدني<small>TAXI</small></div>
  <div class="tabs"><button id="tIn" class="on">دخول</button><button id="tUp">حساب جديد</button></div>
- <input id="an" placeholder="الاسم" style="display:none"><select id="acity" style="display:none"></select><input id="aph" type="tel" placeholder="رقم الموبايل (09xxxxxxxx)"><input id="apw" type="password" placeholder="كلمة السر (6 أحرف على الأقل)">
+ <input id="an" placeholder="الاسم" style="display:none"><select id="acity" style="display:none"></select><input id="aph" type="text" placeholder="رقم الموبايل (أو بريدك إذا ربطته)"><div style="position:relative"><input id="apw" type="password" placeholder="كلمة السر (6 أحرف على الأقل)" style="padding-left:75px"><button type="button" class="eye" onclick="togglePw('apw',this)">إظهار</button></div>
  <button class="main" id="asub" style="margin-top:8px">دخول</button>
+ <button class="sec" id="forgot">نسيت كلمة السر؟</button>
 </div></div>
 <div id="sr"><div class="sh"><input id="sq" placeholder="اكتب اسم المنطقة أو الشارع…" autocomplete="off"><button id="sx">إغلاق</button></div>
  <button class="lr" id="sloc" style="color:var(--g)">الانطلاق من موقعي الحالي</button><div id="rs"></div></div>
@@ -134,9 +137,9 @@ select{width:100%;background:#f2f2f2;border:0;border-radius:12px;padding:12px;ma
 <script src="push.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4500)}
-window.onerror=m=>toast('خطأ: '+m);
-addEventListener('unhandledrejection',e=>toast('خطأ: '+((e.reason&&e.reason.message)||e.reason)));
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';e.style.background=/خطأ|تعذر|غلط|غير صحيحة|ما قدرت/.test(t)?'#d32f2f':'#1f1f1f';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4500)}
+window.onerror=m=>toast('في خطأ بالتطبيق، جرّب مرة تانية ('+m+')');
+addEventListener('unhandledrejection',e=>toast('في خطأ، جرّب مرة تانية ('+((e.reason&&e.reason.message)||e.reason)+')'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function wa(x){if(ADMIN_WHATSAPP.includes('000000'))return toast('رقم الواتساب غير مضبوط');
 window.open('https://wa.me/'+ADMIN_WHATSAPP+'?text='+encodeURIComponent('مرحباً، بدي تواصل مع إدارة خدني'+(x?'\n'+x:'')),'_blank')}
@@ -221,15 +224,15 @@ function trips(L){$('tl').innerHTML=L.length?'':'<p class="m" style="text-align:
  e.innerHTML=`<b>${STATUS[o.status]}</b><span class="m">${dt}</span><div>${esc(o.from.text)}</div><div class="m">← ${esc(o.to.text)}</div><div class="pr">${o.price.toLocaleString('ar')} ${PRICING.currency}</div>`;$('tl').appendChild(e)})}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x==b));
  $('pTrips').style.display=b.dataset.t=='trips'?'block':'none';$('pMe').style.display=b.dataset.t=='me'?'block':'none';if(b.dataset.t=='map')map.invalidateSize()});
-function setMode(m){mode=m;$('an').style.display=m=='up'?'block':'none';$('acity').style.display=m=='up'?'block':'none';$('asub').textContent=m=='up'?'إنشاء حساب':'دخول';$('tIn').classList.toggle('on',m=='in');$('tUp').classList.toggle('on',m=='up')}
+function setMode(m){mode=m;$('an').style.display=m=='up'?'block':'none';$('acity').style.display=m=='up'?'block':'none';$('forgot').style.display=m=='in'?'block':'none';$('asub').textContent=m=='up'?'إنشاء حساب':'دخول';$('tIn').classList.toggle('on',m=='in');$('tUp').classList.toggle('on',m=='up')}
 $('tIn').onclick=()=>setMode('in');$('tUp').onclick=()=>setMode('up');
-$('asub').onclick=async()=>{const p=$('aph').value,w=$('apw').value,n=$('an').value.trim();
- if(p.replace(/\D/g,'').length<9||w.length<6)return toast('اكتب رقماً صحيحاً وكلمة سر 6 أحرف على الأقل');
+$('asub').onclick=async()=>{const p=$('aph').value.trim(),w=$('apw').value,n=$('an').value.trim();
+ const isMail=mode=='in'&&p.includes('@');if((!isMail&&p.replace(/\D/g,'').length<9)||w.length<6)return toast('اكتب رقماً صحيحاً وكلمة سر 6 أحرف على الأقل');
  try{if(mode=='up'){if(!n)return toast('اكتب اسمك');const city=$('acity').value;if(!city)return toast('اختر مدينتك');const c=await auth.createUserWithEmailAndPassword(mail(p),w);
    await db.collection('users').doc(c.user.uid).set({name:n,phone:p,city,balance:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
-  else await auth.signInWithEmailAndPassword(mail(p),w)}
- catch(e){toast(e.code=='auth/email-already-in-use'?'الرقم مسجل، اختر "دخول"':(e.code&&e.code.startsWith('auth/'))?'بيانات الدخول غير صحيحة':'تعذر حفظ بياناتك: '+(e.code||e.message))}};
-auth.onAuthStateChanged(u=>{if(u&&!/@khedni\.app$/.test(u.email)){auth.signOut();return}
+  else await auth.signInWithEmailAndPassword(isMail?p:mail(p),w)}
+ catch(e){toast(e.code=='auth/email-already-in-use'?'الرقم مسجل، اختر "دخول"':e.code=='auth/network-request-failed'?'تعذر الاتصال، تأكد من الإنترنت':(e.code&&e.code.startsWith('auth/'))?('بيانات الدخول غير صحيحة'+(mode=='in'?' — إذا ربطت بريداً بحسابك سجّل دخول ببريدك':'')):'تعذر حفظ بياناتك: '+(e.code||e.message))}};
+auth.onAuthStateChanged(u=>{if(u&&/@driver\.khedni\.app$/.test(u.email)){auth.signOut();return}
  U=u;$('auth').style.display=u?'none':'flex';if(!u)return;window.initPush&&initPush('customer',u.uid);db.collection('faq').onSnapshot(q=>{EXTRA=q.docs.map(d=>d.data())},()=>{});
  db.collection('settings').doc('pricing').onSnapshot(s=>{if(s.exists){PT=s.data();if(PT.vip)PRICING.vip=PT.vip;if(step==2){base=price(dist);paint()}}},()=>{});
  db.collection('users').doc(u.uid).onSnapshot(s=>{me=s.data()||{};if(!s.exists)db.collection('users').doc(u.uid).set({name:'زبون',phone:'0'+u.email.split('@')[0],balance:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>toast('تعذر حفظ بياناتك: '+e.code));$('mn').textContent=me.name?'أهلاً، '+me.name:'';if(s.exists&&(!me.name||me.name=='زبون')&&me.city&&!window.askedName){window.askedName=1;setTimeout(editProf,700)}$('mph').textContent=(me.city?me.city+' · ':'')+(me.phone||'');$('cs').style.display=(s.exists&&!me.city)?'flex':'none';if(me.city&&CITIES[me.city]&&me.city!=curCity){curCity=me.city;applyCity(!gpsOk)}
@@ -326,5 +329,14 @@ function aiOpen(){$('ai').style.display='flex';
  if(!$('ams').children.length)say('bot','أهلاً فيك! أنا مساعد خدني. اسألني عن الطلب والأسعار والمحفظة والإلغاء والتواصل مع الإدارة وأي شي بالتطبيق، أو اختر سؤالاً من تحت.')}
 $('asend').onclick=()=>{const v=$('aq').value;$('aq').value='';ask(v)};$('aq').addEventListener('keydown',e=>{if(e.key=='Enter')$('asend').click()});
 $('csb').onclick=async()=>{const c=$('cssel').value;if(!c)return toast('اختر مدينتك');try{await db.collection('users').doc(U.uid).update({city:c})}catch(e){toast('تعذر الحفظ: '+(e.code||e.message))}};
+function togglePw(id,b){const i=$(id),s=i.type=='password';i.type=s?'text':'password';b.textContent=s?'إخفاء':'إظهار'}
+$('forgot').onclick=()=>sheet('نسيت كلمة السر؟',`<div class="m" style="margin-bottom:8px">إذا كنت ربطت بريدك الإلكتروني بحسابك، اكتبه وبنبعتلك رابط لتغيير كلمة السر:</div><input id="fem" type="email" placeholder="بريدك الإلكتروني"><button class="main" onclick="sendReset()">ابعت رابط الاسترجاع</button><div class="m" style="margin:16px 0 8px">وإذا ما ربطت بريد، تواصل مع الإدارة وبيتحققوا منك وبيساعدوك:</div><button class="main" style="background:#1f1f1f" onclick="wa('نسيت كلمة السر. رقمي المسجل: '+($('aph').value||''))">تواصل مع الإدارة على واتساب</button>`);
+async function sendReset(){const e=$('fem').value.trim();if(!e.includes('@'))return toast('اكتب بريداً إلكترونياً صحيحاً');
+ try{await auth.sendPasswordResetEmail(e);$('ov').style.display='none';toast('إذا البريد مربوط بحسابك، بعتنا له رابط الاسترجاع. شوف صندوق الوارد والرسائل المزعجة.')}catch(x){toast('تعذر الإرسال: '+(x.code||x.message))}}
+function linkMail(){sheet('ربط بريد للاسترجاع',`<div class="m" style="margin-bottom:8px">اربط بريدك حتى تقدر ترجّع كلمة السر إذا نسيتها. بعد ما تأكّد بريدك، بتسجّل دخول ببريدك وكلمة سرك الحالية بدل رقم الموبايل.</div><input id="lem" type="email" placeholder="بريدك الإلكتروني"><input id="lpw" type="password" placeholder="كلمة السر الحالية"><button class="main" onclick="doLink()">ربط البريد</button>`)}
+async function doLink(){const em=$('lem').value.trim(),pw=$('lpw').value;if(!em.includes('@')||!pw)return toast('اكتب بريدك وكلمة السر الحالية');
+ try{await U.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(U.email,pw));await U.verifyBeforeUpdateEmail(em);$('ov').style.display='none';
+  toast('بعتنا رابط تأكيد لبريدك. افتحه لتفعيل الاسترجاع، وبعدها سجّل دخول ببريدك.')}
+ catch(x){toast(['auth/wrong-password','auth/invalid-credential'].includes(x.code)?'كلمة السر الحالية غلط':'تعذر الربط: '+(x.code||x.message))}}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
