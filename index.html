@@ -57,6 +57,7 @@ input{width:100%;background:#f2f2f2;border:0;color:var(--t);border-radius:12px;p
 .ach{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px;max-height:30vh;overflow:auto}.ach button{background:#fff;border:1px solid #ffd2a6;color:#ff7a00;border-radius:16px;padding:7px 12px;font-weight:700;font-size:13px}
 .ir{display:flex;gap:8px;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:#fff}.ir input{margin:0}.ir button{flex:none;background:#ff7a00;color:#fff;border:0;border-radius:12px;padding:0 18px;font-weight:700}
 select{width:100%;background:#f2f2f2;border:0;border-radius:12px;padding:12px;margin:5px 0;font:inherit;color:var(--t)}
+#cs{position:fixed;inset:0;background:#fff;z-index:3500;display:none;align-items:center;justify-content:center;padding:24px}#cs>div{width:100%;max-width:380px;text-align:center}
 #toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;background:#1f1f1f;color:#fff;border-radius:14px;padding:12px;z-index:5000;display:none;text-align:center}
 </style></head><body>
 <div id="map"></div><div id="pin"><b id="pl">من</b><i></i></div>
@@ -123,6 +124,7 @@ select{width:100%;background:#f2f2f2;border:0;border-radius:12px;padding:12px;ma
 <div id="ai"><div class="sh"><h3 style="flex:1;margin:0">مساعد خدني</h3><button onclick="$('ai').style.display='none'">إغلاق</button></div>
  <div id="ams"></div><div class="ach" id="ach"></div>
  <div class="ir"><input id="aq" placeholder="اكتب سؤالك عن التطبيق…" autocomplete="off"><button id="asend">إرسال</button></div></div>
+<div id="cs"><div><div class="logo" style="font-size:44px">خدني<small>TAXI</small></div><h3>أهلاً فيك! بأي مدينة أنت؟</h3><div class="m" style="margin-bottom:8px">اختر مدينتك حتى تظهر لك خريطتها وسواقينها</div><select id="cssel"></select><button class="main" id="csb" style="margin-top:8px">متابعة</button></div></div>
 <div id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -138,14 +140,18 @@ addEventListener('unhandledrejection',e=>toast('خطأ: '+((e.reason&&e.reason.m
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function wa(x){if(ADMIN_WHATSAPP.includes('000000'))return toast('رقم الواتساب غير مضبوط');
 window.open('https://wa.me/'+ADMIN_WHATSAPP+'?text='+encodeURIComponent('مرحباً، بدي تواصل مع إدارة خدني'+(x?'\n'+x:'')),'_blank')}
-const B=L.latLngBounds([32.2,35.6],[37.45,42.5]);
-$('acity').innerHTML='<option value="">اختر مدينتك</option>'+Object.keys(CITIES).map(c=>`<option>${c}</option>`).join('');
-let cityDone=false,gpsOk=false;
+let B=L.latLngBounds([32.2,35.6],[37.45,42.5]);
+$('cssel').innerHTML=$('acity').innerHTML='<option value="">اختر مدينتك</option>'+Object.keys(CITIES).map(c=>`<option>${c}</option>`).join('');
+let curCity=null,gpsOk=false;
 const map=L.map('map',{zoomControl:false,maxBounds:B,maxBoundsViscosity:1,minZoom:6}).setView([34.8,38.6],7);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 let step=0,from=null,to=null,timer,U=null,me={},mode='in',pay='cash',car='regular',pct=0,code='',base=0,active=null,dist=0,hold=null,sTimer,sMode='from',routed=null,lastDrv=null,dk='',dtk=0,dfit=null,stSeen={};const pfCache={};
 navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude,p.coords.longitude);
- if(B.contains(ll)){gpsOk=true;map.setView(ll,17)}else toast('الخدمة متاحة داخل سوريا فقط')});
+ if(B.contains(ll)){gpsOk=true;map.setView(ll,17)}});
+const outMsg=()=>'الموقع خارج مدينتك ('+(me.city||'')+'). إذا انتقلت لمدينة ثانية غيّر مدينتك من «تعديل الملف الشخصي».';
+function applyCity(center){const p=CITIES[me.city];if(!p)return;const r=CITY_R[me.city]||[0.1,0.12],nb=L.latLngBounds([p[0]-r[0],p[1]-r[1]],[p[0]+r[0],p[1]+r[1]]);
+ B=nb;map.setMaxBounds(nb);map.setMinZoom(map.getBoundsZoom(nb));
+ if(center||!nb.contains(map.getCenter()))map.setView(p,13)}
 async function addr(c){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ar&lat=${c.lat}&lon=${c.lng}`);
 const j=await r.json();return j.display_name.split('،').slice(0,3).join('، ')}catch(e){return 'موقع على الخريطة'}}
 map.on('moveend',()=>{if(step>1)return;clearTimeout(timer);timer=setTimeout(async()=>{
@@ -173,7 +179,7 @@ function reset(){step=0;hold=null;routed=null;DL2.clearLayers();dk='';dfit=null;
 $('back').onclick=reset;
 $('go').onclick=async()=>{try{
  const c=map.getCenter();
- if(step<2&&!B.contains(c))return toast('الخدمة متاحة داخل سوريا فقط');
+ if(step<2&&!B.contains(c))return toast(outMsg());
  if(step==0){from={lat:c.lat,lng:c.lng,text:$('fromT').textContent};step=1;hold=null;$('myloc').style.display='none';$('pl').textContent='إلى';
   $('go').textContent='تحديد الوجهة';$('hint').textContent='حرّك الخريطة لتحديد وجهتك';$('back').style.display='block';RL.clearLayers();mk(from,'من','#ff7a00').addTo(RL);map.fire('moveend')}
  else if(step==1){to={lat:c.lat,lng:c.lng,text:$('toT').textContent};step=2;$('go').disabled=true;dist=km(from,to);
@@ -226,7 +232,7 @@ $('asub').onclick=async()=>{const p=$('aph').value,w=$('apw').value,n=$('an').va
 auth.onAuthStateChanged(u=>{if(u&&!/@khedni\.app$/.test(u.email)){auth.signOut();return}
  U=u;$('auth').style.display=u?'none':'flex';if(!u)return;window.initPush&&initPush('customer',u.uid);db.collection('faq').onSnapshot(q=>{EXTRA=q.docs.map(d=>d.data())},()=>{});
  db.collection('settings').doc('pricing').onSnapshot(s=>{if(s.exists){PT=s.data();if(PT.vip)PRICING.vip=PT.vip;if(step==2){base=price(dist);paint()}}},()=>{});
- db.collection('users').doc(u.uid).onSnapshot(s=>{me=s.data()||{};if(!s.exists)db.collection('users').doc(u.uid).set({name:'زبون',phone:'0'+u.email.split('@')[0],balance:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>toast('تعذر حفظ بياناتك: '+e.code));$('mn').textContent=me.name?'أهلاً، '+me.name:'';if(s.exists&&(!me.name||me.name=='زبون'||!me.city)&&!window.askedName){window.askedName=1;setTimeout(editProf,700)}$('mph').textContent=(me.city?me.city+' · ':'')+(me.phone||'');if(me.city&&CITIES[me.city]&&!cityDone){cityDone=true;if(!gpsOk&&step<2)map.setView(CITIES[me.city],13)}
+ db.collection('users').doc(u.uid).onSnapshot(s=>{me=s.data()||{};if(!s.exists)db.collection('users').doc(u.uid).set({name:'زبون',phone:'0'+u.email.split('@')[0],balance:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>toast('تعذر حفظ بياناتك: '+e.code));$('mn').textContent=me.name?'أهلاً، '+me.name:'';if(s.exists&&(!me.name||me.name=='زبون')&&me.city&&!window.askedName){window.askedName=1;setTimeout(editProf,700)}$('mph').textContent=(me.city?me.city+' · ':'')+(me.phone||'');$('cs').style.display=(s.exists&&!me.city)?'flex':'none';if(me.city&&CITIES[me.city]&&me.city!=curCity){curCity=me.city;applyCity(!gpsOk)}
   $('mb').textContent=(me.balance||0).toLocaleString('ar')+' '+PRICING.currency;if(step==2)paint()});
  db.collection('orders').where('uid','==',u.uid).onSnapshot(s=>{
   const Ls=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||9e9)-((a.createdAt&&a.createdAt.seconds)||9e9));
@@ -235,7 +241,7 @@ auth.onAuthStateChanged(u=>{if(u&&!/@khedni\.app$/.test(u.email)){auth.signOut()
 const ME=L.layerGroup().addTo(map);
 function useLoc(){if(!navigator.geolocation)return toast('الجهاز لا يدعم تحديد الموقع');toast('جاري تحديد موقعك بدقة…');
  navigator.geolocation.getCurrentPosition(p=>{const c=p.coords,ll=L.latLng(c.latitude,c.longitude);
-  if(!B.contains(ll))return toast('موقعك خارج سوريا');
+  if(!B.contains(ll))return toast(outMsg());
   $('sr').style.display='none';hold=null;ME.clearLayers();
   L.circle(ll,{radius:c.accuracy,color:'#2979ff',weight:1,fillOpacity:.12}).addTo(ME);
   L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#2979ff',fillOpacity:1}).addTo(ME);
@@ -247,11 +253,11 @@ function showFavs(){$('rs').innerHTML='';favs().forEach(x=>{const b=document.cre
 function openS(m){sMode=m;$('sr').style.display='block';$('sq').value='';showFavs();$('sloc').style.display=m=='from'?'block':'none';setTimeout(()=>$('sq').focus(),150)}
 $('rowF').onclick=()=>{if(step==0)openS('from')};$('rowT').onclick=()=>{if(step==1)openS('to')};
 $('sx').onclick=()=>$('sr').style.display='none';
-function pick(lat,lng,nm){const ll=L.latLng(lat,lng);if(!B.contains(ll))return toast('الخدمة متاحة داخل سوريا فقط');
+function pick(lat,lng,nm){const ll=L.latLng(lat,lng);if(!B.contains(ll))return toast(outMsg());
  $('sr').style.display='none';hold={ll,name:nm};const el=sMode=='from'?$('fromT'):$('toT');el.textContent=nm;el.classList.remove('m');map.setView(ll,17)}
 $('sq').oninput=()=>{clearTimeout(sTimer);const q=$('sq').value.trim();if(q.length<2){showFavs();return}
  sTimer=setTimeout(async()=>{try{
-  const cc=CITIES[me.city],vb=cc?'&viewbox='+(cc[1]-.35)+','+(cc[0]+.35)+','+(cc[1]+.35)+','+(cc[0]-.35):'';
+  const vb='&viewbox='+B.getWest()+','+B.getNorth()+','+B.getEast()+','+B.getSouth()+'&bounded=1';
   const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&accept-language=ar&limit=8&countrycodes=sy'+vb+'&q='+encodeURIComponent(q));
   const j=await r.json();$('rs').innerHTML=j.length?'':'<p class="m" style="text-align:center;margin-top:30px">ما لقيت نتائج، جرّب اسماً ثانياً أو حدد من الخريطة</p>';
   j.forEach(x=>{const b=document.createElement('button');b.className='lr';const nm=x.display_name.split('،').slice(0,3).join('، ');b.textContent=nm;b.onclick=()=>pick(+x.lat,+x.lon,nm);$('rs').appendChild(b)})
@@ -319,5 +325,6 @@ function aiOpen(){$('ai').style.display='flex';
  $('ach').innerHTML='';ALL().filter(f=>f.q).forEach(f=>{const b=document.createElement('button');b.textContent=f.q;b.onclick=()=>ask(f.q);$('ach').appendChild(b)});
  if(!$('ams').children.length)say('bot','أهلاً فيك! أنا مساعد خدني. اسألني عن الطلب والأسعار والمحفظة والإلغاء والتواصل مع الإدارة وأي شي بالتطبيق، أو اختر سؤالاً من تحت.')}
 $('asend').onclick=()=>{const v=$('aq').value;$('aq').value='';ask(v)};$('aq').addEventListener('keydown',e=>{if(e.key=='Enter')$('asend').click()});
+$('csb').onclick=async()=>{const c=$('cssel').value;if(!c)return toast('اختر مدينتك');try{await db.collection('users').doc(U.uid).update({city:c})}catch(e){toast('تعذر الحفظ: '+(e.code||e.message))}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
