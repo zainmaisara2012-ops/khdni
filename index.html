@@ -195,7 +195,7 @@ $('go').onclick=async()=>{try{
   if(pay=='wallet')b.update(db.collection('users').doc(U.uid),{balance:firebase.firestore.FieldValue.increment(-f)});
   await b.commit()}
 }catch(e){$('go').disabled=false;toast('خطأ: '+e.message)}};
-$('cancel').onclick=()=>{if(!active||!confirm('تأكيد إلغاء الرحلة؟'))return;db.collection('orders').doc(active.id).update({status:'cancelled'}).then(()=>toast('تم إلغاء الرحلة')).catch(e=>toast('تعذر الإلغاء: '+e.message))};
+$('cancel').onclick=async()=>{if(!active||!await uiConfirm('تأكيد إلغاء الرحلة؟','نعم، ألغِ الرحلة',true))return;db.collection('orders').doc(active.id).update({status:'cancelled'}).then(()=>toast('تم إلغاء الرحلة')).catch(e=>toast('تعذر الإلغاء: '+e.message))};
 let AC=null;
 function unlock(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume()}catch(e){}}
 ['touchstart','click'].forEach(ev=>document.addEventListener(ev,unlock,{passive:true}));
@@ -277,7 +277,7 @@ const favs=()=>{try{return JSON.parse(localStorage.favs||'[]')}catch(e){return[]
 function favSheet(){const f=favs();sheet('العناوين المفضلة',f.length?'':'<p class="m">ما عندك عناوين محفوظة. حدد وجهتك على الخريطة ثم اضغط "حفظ هذه الوجهة بالمفضلة".</p>');
  f.forEach((x,i)=>{const d=document.createElement('div');d.className='trip';d.innerHTML=`<b>${esc(x.name)}</b><div class="m" style="float:none">${esc(x.text)}</div>`;
   const b=document.createElement('button');b.className='sec';b.style.color='#e53935';b.textContent='حذف';b.onclick=()=>{f.splice(i,1);localStorage.favs=JSON.stringify(f);favSheet()};d.appendChild(b);$('ob').appendChild(d)})}
-function addFav(){if(!to)return;const n=prompt('اسم العنوان (مثلاً: البيت، الشغل)');if(!n)return;const f=favs();f.push({name:n,lat:to.lat,lng:to.lng,text:to.text});localStorage.favs=JSON.stringify(f.slice(-12));toast('تم الحفظ بالمفضلة')}
+async function addFav(){if(!to)return;const n=await uiPrompt('اسم العنوان (مثلاً: البيت، الشغل)','','البيت');if(!n)return;const f=favs();f.push({name:n,lat:to.lat,lng:to.lng,text:to.text});localStorage.favs=JSON.stringify(f.slice(-12));toast('تم الحفظ بالمفضلة')}
 function shareApp(){const u=location.origin+location.pathname.replace(/[^/]*$/,'');
  if(navigator.share)navigator.share({title:'خدني تاكسي',text:'حمّل تطبيق خدني تاكسي بسوريا',url:u}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(u);toast('تم نسخ الرابط')}}
 const INFO={terms:'باستخدامك التطبيق فأنت توافق على: إدخال بيانات صحيحة، احترام السائق والالتزام بموعد الرحلة، الدفع حسب الطريقة المختارة (كاش أو من المحفظة)، وإن الإدارة تحتفظ بحق إيقاف أي حساب يسيء الاستخدام. رصيد المحفظة يُشحن عن طريق الإدارة فقط.',about:'خدني تطبيق تكسي بسوريا، بيوصلك بأقرب سائق بسرعة وبسعر واضح قبل ما تطلب. للاستفسار أو الشكاوى تواصل معنا عبر واتساب.'};

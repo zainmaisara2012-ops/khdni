@@ -88,7 +88,7 @@ async function resume(){try{const s=await db.collection('shifts').where('did','=
  for(const d of s.docs){const x=d.data(),l=x.last&&x.last.toMillis?x.last.toMillis():0;
   if(!fresh&&Date.now()-l<180000&&x.start)fresh=d;else await d.ref.update({end:x.last||x.start}).catch(()=>{})}
  if(fresh)goOn(fresh.id,fresh.data().start.toMillis());else setUI()}catch(e){setUI()}}
-async function rel(id){if(!confirm('إلغاء الرحلة وإرجاع الطلب لباقي السواقين؟'))return;const D=firebase.firestore.FieldValue.delete();
+async function rel(id){if(!await uiConfirm('إلغاء الرحلة وإرجاع الطلب لباقي السواقين؟','نعم، ألغِ',true))return;const D=firebase.firestore.FieldValue.delete();
  try{await db.collection('orders').doc(id).update({status:'new',driverId:D,driverName:D,driverPhone:D,driverLoc:D})}catch(e){alert('تعذر الإلغاء: '+(e.code||e.message))}}
 async function act(id,st){if(st=='accepted'&&!shift)return alert('فعّل زر "تبدأ الشغل" أولاً');const r=db.collection('orders').doc(id);
  try{await db.runTransaction(async t=>{const o=(await t.get(r)).data();

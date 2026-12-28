@@ -29,3 +29,39 @@ let PT=null;
 function price(d){if(PT&&PT.table&&PT.table.length===BOUNDS.length){for(let i=0;i<BOUNDS.length;i++)if(d<=BOUNDS[i])return PT.table[i];return PT.table[BOUNDS.length-1]+(d-100)*PRICING.perKm}
  return PRICING.base+d*PRICING.perKm}
 const rnd=x=>Math.round(x/PRICING.round)*PRICING.round;
+
+// ===== نوافذ التنبيه والتأكيد بتصميم خدني (بدل نوافذ المتصفح) =====
+(function(){
+ let el=null,q=Promise.resolve();
+ function build(){if(el)return;const st=document.createElement('style');st.textContent=`
+ .uim{position:fixed;inset:0;background:rgba(20,20,20,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:100000;display:none;align-items:center;justify-content:center;padding:22px;opacity:0;transition:opacity .15s}
+ .uim.on{opacity:1}
+ .uib{background:#fff;border-radius:22px;padding:22px 20px 16px;width:100%;max-width:360px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);transform:scale(.92);transition:transform .15s;font-family:Cairo,sans-serif;direction:rtl;color:#1f1f1f;box-sizing:border-box}
+ .uim.on .uib{transform:scale(1)}
+ .uii{width:54px;height:54px;border-radius:50%;background:#fff1e3;color:#ff7a00;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;line-height:1}
+ .uii.d{background:#ffebee;color:#e53935}
+ .uit{font-size:16px;line-height:1.8;white-space:pre-line;margin-bottom:14px;word-break:break-word}
+ .uiw{width:100%;box-sizing:border-box;border:0;background:#f2f2f2;border-radius:12px;padding:12px;font:inherit;margin:0 0 12px;text-align:right;color:#1f1f1f;-webkit-user-select:text;user-select:text}
+ .uibt{display:flex;gap:8px}.uibt button{flex:1;width:auto;border:0;border-radius:14px;padding:13px;margin:0;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+ .uiok{background:#ff7a00;color:#fff}.uino{background:#eee;color:#555}.uid{background:#e53935;color:#fff}`;
+ document.head.appendChild(st);
+ el=document.createElement('div');el.className='uim';
+ el.innerHTML='<div class="uib"><div class="uii"></div><div class="uit"></div><input class="uiw" style="display:none"><div class="uibt"></div></div>';
+ document.body.appendChild(el)}
+ function run(o){return new Promise(res=>{build();
+  const ic=el.querySelector('.uii'),tx=el.querySelector('.uit'),inp=el.querySelector('.uiw'),bt=el.querySelector('.uibt');
+  ic.textContent=o.icon||'!';ic.className='uii'+(o.danger?' d':'');tx.textContent=o.text;
+  inp.style.display=o.input?'block':'none';inp.value=o.def||'';inp.placeholder=o.ph||'';bt.innerHTML='';
+  const done=v=>{document.removeEventListener('keydown',key);el.classList.remove('on');setTimeout(()=>{el.style.display='none';res(v)},150)};
+  const val=()=>o.input?inp.value.trim():true;
+  const mk=(t,c,f)=>{const b=document.createElement('button');b.type='button';b.className=c;b.textContent=t;b.onclick=f;bt.appendChild(b);return b};
+  const ok=mk(o.ok||'حسناً',o.danger?'uid':'uiok',()=>done(val()));
+  if(o.no)mk(o.no,'uino',()=>done(o.input?null:false));
+  const key=e=>{if(e.key=='Enter')ok.click();else if(e.key=='Escape')done(o.input?null:(o.no?false:true))};
+  document.addEventListener('keydown',key);
+  el.style.display='flex';requestAnimationFrame(()=>{el.classList.add('on');if(o.input)inp.focus()})})}
+ const show=o=>{q=q.then(()=>run(o));return q};
+ window.alert=m=>{show({text:String(m),icon:'!',ok:'حسناً'})};
+ window.uiConfirm=(m,ok,danger)=>show({text:String(m),icon:'؟',ok:ok||'تأكيد',no:'إلغاء',danger:!!danger});
+ window.uiPrompt=(m,def,ph)=>show({text:String(m),icon:'✎',input:true,def:def||'',ph:ph||'',ok:'حفظ',no:'إلغاء'});
+})();

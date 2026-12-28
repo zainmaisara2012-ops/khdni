@@ -2,7 +2,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>خدني - الإدارة</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>.eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:auto!important;background:none!important;color:#ff7a00!important;padding:6px 8px!important;margin:0!important;font-size:13px;font-weight:700;box-shadow:none!important;border:0}.dc{display:flex;gap:10px;align-items:center;margin:8px 0}.av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#eee}.cp{width:84px;height:56px;border-radius:12px;object-fit:cover;background:#eee}.pinm{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;white-space:nowrap;transform:translate(-50%,-100%);font-family:Cairo,sans-serif}.pinm b{background:var(--c);color:#fff;border-radius:12px;padding:3px 10px;font-size:12px}.pinm i{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:13px solid var(--c)}#dv{position:fixed;inset:0;background:#f6f6f6;z-index:100;overflow:auto;padding:14px}[hidden]{display:none!important}body{margin:0;background:#f6f6f6;color:#1f1f1f;font-family:Cairo,sans-serif;padding:14px}
+<style>.eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:auto!important;background:none!important;color:#ff7a00!important;padding:6px 8px!important;margin:0!important;font-size:13px;font-weight:700;box-shadow:none!important;border:0}.dc{display:flex;gap:10px;align-items:center;margin:8px 0}.av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#eee}.cp{width:84px;height:56px;border-radius:12px;object-fit:cover;background:#eee}.pinm{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;white-space:nowrap;transform:translate(-50%,-100%);font-family:Cairo,sans-serif}.pinm b{background:var(--c);color:#fff;border-radius:12px;padding:3px 10px;font-size:12px}.pinm i{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:13px solid var(--c)}#cm{position:fixed;inset:0;background:#0007;z-index:300;display:flex;align-items:center;justify-content:center;padding:20px}.mb{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:380px}.mb h3{margin:0 0 4px}.mb .g{margin-top:8px}
+#nt{position:fixed;left:12px;right:12px;bottom:16px;background:#2e7d32;color:#fff;border-radius:14px;padding:12px;z-index:400;text-align:center;display:none}
+#dv{position:fixed;inset:0;background:#f6f6f6;z-index:100;overflow:auto;padding:14px}[hidden]{display:none!important}body{margin:0;background:#f6f6f6;color:#1f1f1f;font-family:Cairo,sans-serif;padding:14px}
 .c{background:#fff;box-shadow:0 1px 6px #0002;border-radius:16px;padding:12px;margin:8px 0}input,button{font:inherit;border:0;border-radius:10px;padding:10px;margin:3px 0;width:100%}
 input{background:#ececec;color:#1f1f1f}button{background:#ff7a00;color:#fff;font-weight:700}.r{background:#e53935}.m{color:#777;font-size:14px}
 .s{display:flex;gap:8px}.s div{flex:1;background:#fff;box-shadow:0 1px 6px #0002;border-radius:14px;padding:10px;text-align:center}.s b{display:block;font-size:22px;color:#ff7a00}
@@ -45,6 +47,11 @@ input{background:#ececec;color:#1f1f1f}button{background:#ff7a00;color:#fff;font
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<div id="cm" hidden><div class="mb"><h3 id="cmt"></h3><div class="m" id="cmb"></div>
+<input id="cma" type="number" inputmode="numeric" placeholder="أدخل المبلغ المراد شحنه">
+<div class="m" style="font-size:13px">لخصم مبلغ اكتب رقماً سالباً، مثل 1000-</div>
+<div class="g"><button onclick="doCharge()">شحن</button><button style="background:#8a8a8a" onclick="$('cm').hidden=true">إلغاء</button></div></div></div>
+<div id="nt"></div>
 <div id="dv" hidden><div class="g" style="align-items:center;margin-bottom:8px"><h3 id="dvn" style="flex:1;margin:0"></h3><button style="width:90px" onclick="closeD()">إغلاق</button></div><div id="dvi"></div><div id="dm" style="height:55vh;border-radius:16px;margin-top:8px"></div><button class="r" style="margin-top:10px" onclick="resetProf()">حذف بيانات السيارة (ليعيد السائق إدخالها)</button></div>
 <script>window.APP="admin"</script>
 <script src="config.js"></script>
@@ -60,27 +67,31 @@ async function addD(){const n=$('dn').value.trim(),p=$('dp').value,k=$('dk').val
   let c;try{c=await sec.auth().createUserWithEmailAndPassword(mail(p,'d'),k)}catch(e){if(e.code!='auth/email-already-in-use')throw e;c=await sec.auth().signInWithEmailAndPassword(mail(p,'d'),k)}await sec.auth().signOut();
   await db.collection('drivers').doc(c.user.uid).set({name:n,phone:p},{merge:true});localStorage.dpw=k;$('dn').value=$('dp').value='';alert('تمت إضافة السائق: '+n)}
  catch(e){alert(['auth/invalid-credential','auth/wrong-password'].includes(e.code)?'الرقم مسجّل سابقاً بكلمة سر مختلفة. اكتب كلمة السر القديمة أو احذف حسابه من Firebase ثم أضفه من جديد':e.message)}}
-async function refundO(id){const o=OR[id];if(!o||o.refunded||!confirm('إرجاع '+o.price+' '+PRICING.currency+' لمحفظة الزبون '+o.name+'؟'))return;
+async function refundO(id){const o=OR[id];if(!o||o.refunded||!await uiConfirm('إرجاع '+o.price+' '+PRICING.currency+' لمحفظة الزبون '+o.name+'؟','إرجاع المبلغ'))return;
  const b=db.batch();b.update(db.collection('orders').doc(id),{refunded:true});b.update(db.collection('users').doc(o.uid),{balance:inc(o.price)});await b.commit()}
-async function cancelO(id){const o=OR[id];if(!o||['done','cancelled'].includes(o.status)||!confirm('إلغاء الطلب؟'))return;
+async function cancelO(id){const o=OR[id];if(!o||['done','cancelled'].includes(o.status)||!await uiConfirm('إلغاء هذا الطلب؟','نعم، ألغِ',true))return;
  const b=db.batch();b.update(db.collection('orders').doc(id),o.pay=='wallet'?{status:'cancelled',refunded:true}:{status:'cancelled'});
  if(o.pay=='wallet'&&o.uid)b.update(db.collection('users').doc(o.uid),{balance:inc(o.price)});await b.commit()}
 const nrm=p=>String(p).replace(/\D/g,'').replace(/^(963|0+)/,'');
 async function quick(){const p=nrm($('qp').value),v=+$('qa').value;if(!p||!v)return alert('اكتب الرقم والمبلغ');
  const m=US.filter(x=>nrm(x.phone)==p);if(!m.length)return alert('هالرقم غير مسجل بالتطبيق');if(m.length>1)return alert('في أكثر من زبون بنفس الرقم: '+m.map(x=>x.name).join('، ')+'. اشحن من قائمة الزبائن مباشرة.');const u=m[0];
- if(!confirm('شحن '+v+' '+PRICING.currency+' للزبون '+u.name+' ؟'))return;
- await db.collection('users').doc(u.id).update({balance:inc(v)});
- await db.collection('wallet_log').add({uid:u.id,amount:v,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
- $('qp').value=$('qa').value='';alert('تم. رصيد '+u.name+' الجديد: '+((u.balance||0)+v).toLocaleString('ar'))}
+ charge(u.id,v)}
 function drawU(){$('ucount').textContent='عدد الزبائن المسجلين: '+US.length;const q=$('uq').value.trim(),qd=q.replace(/\D/g,'');$('phl').innerHTML=US.map(u=>`<option value="${esc(u.phone)}">${esc(u.name)}</option>`).join('');$('ul').innerHTML='';
  US.filter(u=>!q||String(u.name).includes(q)||(qd&&String(u.phone).replace(/\D/g,'').includes(qd))).forEach(u=>{const e=document.createElement('div');e.className='c';
   e.innerHTML=`<b>${esc(u.name)}</b> ${esc(u.phone)}${u.city?' · '+esc(u.city):''}<div class="m">${u.createdAt?'سجّل بتاريخ '+new Date(u.createdAt.seconds*1000).toLocaleDateString('ar'):''}</div><div>الرصيد: <b>${(u.balance||0).toLocaleString('ar')}</b> ${PRICING.currency}</div><button onclick="charge('${u.id}')">شحن رصيد</button>`;$('ul').appendChild(e)})}
-async function charge(id){const u=US.find(x=>x.id==id);const v=+prompt('المبلغ المراد شحنه لـ '+u.name+' (اكتب رقماً سالباً للخصم)');if(!v)return;await db.collection('users').doc(id).update({balance:inc(v)});
- await db.collection('wallet_log').add({uid:id,amount:v,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
+let cmId=null;
+function charge(id,v){const u=US.find(x=>x.id==id);if(!u)return;cmId=id;$('cmt').textContent='شحن رصيد '+u.name;
+ $('cmb').textContent='الرصيد الحالي: '+(u.balance||0).toLocaleString('ar')+' '+PRICING.currency;$('cma').value=v||'';$('cm').hidden=false;setTimeout(()=>$('cma').focus(),100)}
+function note(t){const e=$('nt');e.textContent=t;e.style.display='block';clearTimeout(note.t);note.t=setTimeout(()=>e.style.display='none',3500)}
+async function doCharge(){const v=+$('cma').value,id=cmId,u=US.find(x=>x.id==id);if(!v||!u)return alert('اكتب المبلغ');$('cm').hidden=true;
+ try{await db.collection('users').doc(id).update({balance:inc(v)});
+  await db.collection('wallet_log').add({uid:id,amount:v,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  $('qp').value=$('qa').value='';note('تم: رصيد '+u.name+' صار '+((u.balance||0)+v).toLocaleString('ar')+' '+PRICING.currency)}
+ catch(e){alert('تعذر الشحن: '+(e.code||e.message))}}
 async function addC(){const c=$('cn').value.trim().toUpperCase(),p=+$('cp').value;if(!/^[A-Z0-9]+$/.test(c)||!(p>0&&p<=100))return alert('كود بحروف إنجليزية/أرقام ونسبة 1-100');
  await db.collection('codes').doc(c).set({percent:p,active:true});$('cn').value=$('cp').value=''}
 const fail=n=>e=>{$('err').hidden=false;$('err').textContent='تعذر قراءة '+n+' ('+e.code+')'+(e.code=='permission-denied'?' — الإيميل المكتوب بقواعد Firestore لازم يطابق بالضبط: '+auth.currentUser.email:'')},watch=(q,n,fn)=>q.onSnapshot(fn,fail(n));
-const setCity=(id,c)=>c&&db.collection('drivers').doc(id).update({city:c}),setT=(id,t)=>db.collection('drivers').doc(id).update({carType:t}),tg=(id,a)=>db.collection('codes').doc(id).update({active:a}),delC=id=>confirm('حذف؟')&&db.collection('codes').doc(id).delete();
+const setCity=(id,c)=>c&&db.collection('drivers').doc(id).update({city:c}),setT=(id,t)=>db.collection('drivers').doc(id).update({carType:t}),tg=(id,a)=>db.collection('codes').doc(id).update({active:a}),delC=async id=>{if(await uiConfirm('حذف هذا الكود؟','حذف',true))db.collection('codes').doc(id).delete()};
 const hrs=ms=>(ms/36e5).toFixed(1);
 function drawD(){$('dl').innerHTML='';const now=Date.now(),today=new Date().toDateString();
  DR.forEach(d=>{const x=d.data();let tot=0,td=0,on=false;
@@ -91,7 +102,7 @@ function drawD(){$('dl').innerHTML='';const now=Date.now(),today=new Date().toDa
   <div class="m">${x.carType=='vip'?'سيارة VIP':x.carType?'سيارة عادية':'لم يحدد نوع سيارته بعد'} — ${x.fuel=='diesel'?'مازوت':x.fuel=='gasoline'?'بنزين':'وقود غير محدد'} — ${esc(x.city||'مدينة غير محددة')}</div>
   <select onchange="setCity('${d.id}',this.value)"><option value="">غيّر مدينة السائق</option>${Object.keys(CITIES).map(c=>`<option>${c}</option>`).join('')}</select><div class="m">ساعات اليوم: <b>${hrs(td)}</b> — آخر 30 يوم: <b>${hrs(tot)}</b></div><div style="color:#ff7a00;font-weight:700">اضغط هنا لمتابعة موقعه ورحلته ›</div>
   ${x.carType?`<button onclick="setT('${d.id}','${x.carType=='vip'?'regular':'vip'}')">تغيير إلى ${x.carType=='vip'?'عادية':'VIP'}</button>`:''}`;
-  const b=document.createElement('button');b.className='r';b.textContent='حذف';b.onclick=()=>confirm('حذف؟')&&d.ref.delete();e.appendChild(b);e.style.cursor='pointer';e.onclick=ev=>{if(!['BUTTON','SELECT','OPTION'].includes(ev.target.tagName))showD(d.id)};$('dl').appendChild(e)})}
+  const b=document.createElement('button');b.className='r';b.textContent='حذف';b.onclick=async()=>{if(await uiConfirm('تأكيد الحذف؟','حذف',true))d.ref.delete()};e.appendChild(b);e.style.cursor='pointer';e.onclick=ev=>{if(!['BUTTON','SELECT','OPTION'].includes(ev.target.tagName))showD(d.id)};$('dl').appendChild(e)})}
 const mk=(p,t,c)=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="pinm" style="--c:${c}"><b>${t}</b><i></i></div>`}),interactive:false});
 async function routeOf(pts){try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);
  const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pts.map(p=>p.lng+','+p.lat).join(';')}?overview=full&geometries=geojson`,{signal:ac.signal});
@@ -104,7 +115,7 @@ function showD(id){curProf=null;db.collection('profiles').doc(id).get().then(s=>
  if(!DM){DM=L.map('dm').setView([34.8,38.6],7);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(DM);DL=L.layerGroup().addTo(DM)}
  setTimeout(()=>{DM.invalidateSize();paintD()},150);
  if(dun)dun();dun=db.collection('locations').doc(id).onSnapshot(s=>{curLoc=s.exists?s.data():null;paintD()},fail('الموقع'))}
-async function resetProf(){if(!curD||!confirm('حذف بيانات سيارة هالسائق؟ رح يُطلب منه إدخالها من جديد.'))return;await db.collection('profiles').doc(curD).delete();curProf=null;paintD()}
+async function resetProf(){if(!curD||!await uiConfirm('حذف بيانات سيارة هالسائق؟ رح يُطلب منه إدخالها من جديد.','حذف',true))return;await db.collection('profiles').doc(curD).delete();curProf=null;paintD()}
 function closeD(){$('dv').hidden=true;if(dun){dun();dun=null}curD=null}
 async function paintD(){if(!curD||!DM)return;const d=DR.find(z=>z.id==curD);if(!d)return;const x=d.data(),st=calc(curD),tk=++ptk;
  const o=Object.keys(OR).map(k=>({id:k,...OR[k]})).find(v=>v.driverId==curD&&['accepted','arrived'].includes(v.status));
@@ -139,7 +150,7 @@ async function addQ(){const k=$('faqk').value.split(/[,،]/).map(x=>x.trim()).fi
  $('faqk').value=$('faqq').value=$('faqa').value='';$('faqw').checked=false;alert('تمت الإضافة، بيظهر للزبائن فوراً')}
 function drawQ(s){$('fl').innerHTML='';s.forEach(d=>{const x=d.data(),e=document.createElement('div');e.className='c';
  e.innerHTML=`<b>${esc((x.k||[]).join('، '))}</b>${x.q?`<div class="m">زر: ${esc(x.q)}</div>`:''}<div style="white-space:pre-line;margin-top:4px">${esc(x.a)}</div>`;
- const b=document.createElement('button');b.className='r';b.textContent='حذف';b.onclick=()=>confirm('حذف؟')&&d.ref.delete();e.appendChild(b);$('fl').appendChild(e)})}
+ const b=document.createElement('button');b.className='r';b.textContent='حذف';b.onclick=async()=>{if(await uiConfirm('تأكيد الحذف؟','حذف',true))d.ref.delete()};e.appendChild(b);$('fl').appendChild(e)})}
 function drawP(t){$('pl').innerHTML=BOUNDS.map((b,i)=>`<div class="g" style="align-items:center"><span style="width:95px;flex:none">حتى ${b} كم</span><input id="p${i}" type="number" value="${t?t[i]:''}"></div>`).join('')}
 function fillP(){const k=+$('pk').value;if(!k)return alert('اكتب سعر الكيلومتر');BOUNDS.forEach((b,i)=>$('p'+i).value=rnd(k*b))}
 async function saveP(){const t=BOUNDS.map((b,i)=>+$('p'+i).value);if(t.some(x=>!(x>0)))return alert('كل الخانات لازم تكون أرقام أكبر من صفر');
