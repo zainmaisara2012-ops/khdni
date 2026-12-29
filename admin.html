@@ -64,8 +64,15 @@ document.querySelectorAll('.tb button').forEach(b=>b.onclick=()=>{document.query
  ['o','d','u','c','p','q'].forEach(k=>$('s'+k).hidden=k!=b.dataset.s)});
 async function addD(){const n=$('dn').value.trim(),p=$('dp').value,k=$('dk').value;if(!n||!p||k.length<6)return alert('أكمل البيانات (كلمة السر 6 أحرف على الأقل)');
  try{const sec=firebase.apps.find(a=>a.name=='sec')||firebase.initializeApp(firebaseConfig,'sec');
-  let c;try{c=await sec.auth().createUserWithEmailAndPassword(mail(p,'d'),k)}catch(e){if(e.code!='auth/email-already-in-use')throw e;c=await sec.auth().signInWithEmailAndPassword(mail(p,'d'),k)}await sec.auth().signOut();
-  await db.collection('drivers').doc(c.user.uid).set({name:n,phone:p},{merge:true});localStorage.dpw=k;$('dn').value=$('dp').value='';alert('تمت إضافة السائق: '+n)}
+  const key=phoneKey(p,'d');let g=0;try{const gs=await db.collection('phones').doc(key).get();if(gs.exists)g=gs.data().gen||0}catch(e){}
+  let c;try{c=await sec.auth().createUserWithEmailAndPassword(mail(p,'d',g),k)}catch(e){if(e.code!='auth/email-already-in-use')throw e;
+   try{c=await sec.auth().signInWithEmailAndPassword(mail(p,'d',g),k)}catch(e2){
+    if(!['auth/invalid-credential','auth/wrong-password'].includes(e2.code))throw e2;
+    if(!await uiConfirm('الرقم مسجل بكلمة سر مختلفة. بدك تنشئ له حساباً جديداً بكلمة السر اللي كتبتها؟ (بيتحذف سجله القديم من قائمة السواقين وبيعيد إدخال بيانات سيارته)','إنشاء حساب جديد',true))return;
+    g++;await db.collection('phones').doc(key).set({gen:g,updated:firebase.firestore.FieldValue.serverTimestamp()});
+    c=await sec.auth().createUserWithEmailAndPassword(mail(p,'d',g),k)}}
+  await sec.auth().signOut();
+  await db.collection('drivers').doc(c.user.uid).set({name:n,phone:p},{merge:true});DR.filter(d=>d.id!=c.user.uid&&nrm(d.data().phone)==nrm(p)).forEach(d=>d.ref.delete());localStorage.dpw=k;$('dn').value=$('dp').value='';alert('تمت إضافة السائق: '+n)}
  catch(e){alert(['auth/invalid-credential','auth/wrong-password'].includes(e.code)?'الرقم مسجّل سابقاً بكلمة سر مختلفة. اكتب كلمة السر القديمة أو احذف حسابه من Firebase ثم أضفه من جديد':e.message)}}
 async function refundO(id){const o=OR[id];if(!o||o.refunded||!await uiConfirm('إرجاع '+o.price+' '+PRICING.currency+' لمحفظة الزبون '+o.name+'؟','إرجاع المبلغ'))return;
  const b=db.batch();b.update(db.collection('orders').doc(id),{refunded:true});b.update(db.collection('users').doc(o.uid),{balance:inc(o.price)});await b.commit()}
@@ -78,7 +85,18 @@ async function quick(){const p=nrm($('qp').value),v=+$('qa').value;if(!p||!v)ret
  charge(u.id,v)}
 function drawU(){$('ucount').textContent='عدد الزبائن المسجلين: '+US.length;const q=$('uq').value.trim(),qd=q.replace(/\D/g,'');$('phl').innerHTML=US.map(u=>`<option value="${esc(u.phone)}">${esc(u.name)}</option>`).join('');$('ul').innerHTML='';
  US.filter(u=>!q||String(u.name).includes(q)||(qd&&String(u.phone).replace(/\D/g,'').includes(qd))).forEach(u=>{const e=document.createElement('div');e.className='c';
-  e.innerHTML=`<b>${esc(u.name)}</b> ${esc(u.phone)}${u.city?' · '+esc(u.city):''}<div class="m">${u.createdAt?'سجّل بتاريخ '+new Date(u.createdAt.seconds*1000).toLocaleDateString('ar'):''}</div><div>الرصيد: <b>${(u.balance||0).toLocaleString('ar')}</b> ${PRICING.currency}</div><button onclick="charge('${u.id}')">شحن رصيد</button>`;$('ul').appendChild(e)})}
+  e.innerHTML=`<b>${esc(u.name)}</b> ${esc(u.phone)}${u.city?' · '+esc(u.city):''}<div class="m">${u.createdAt?'سجّل بتاريخ '+new Date(u.createdAt.seconds*1000).toLocaleDateString('ar'):''}</div><div>الرصيد: <b>${(u.balance||0).toLocaleString('ar')}</b> ${PRICING.currency}</div><button onclick="charge('${u.id}')">شحن رصيد</button><button style="background:#1f1f1f" onclick="resetAcc('${u.id}')">إعادة ضبط الحساب (نسي كلمة السر)</button><button class="r" onclick="delU('${u.id}')">حذف هذا الحساب</button>`;$('ul').appendChild(e)})}
+async function resetAcc(id){const u=US.find(x=>x.id==id);if(!u)return;
+ const ph=await uiPrompt('رقم الدخول اللي بيستخدمه '+u.name+' (تأكد منه)',u.phone,'09xxxxxxxx');if(!ph)return;
+ const key=phoneKey(ph);if(key.length<8)return alert('رقم غير صحيح');
+ if(!await uiConfirm('رح يُطلب من '+u.name+' يسجّل "حساب جديد" بنفس الرقم، وحسابه القديم ما رح يتفتح. رصيده القديم ('+(u.balance||0).toLocaleString('ar')+') بتنقله له بعد ما يسجّل. تأكدت من هويته؟','نعم، تابع',true))return;
+ try{const ref=db.collection('phones').doc(key),s=await ref.get(),g=(s.exists?s.data().gen||0:0)+1;
+  await ref.set({gen:g,updated:firebase.firestore.FieldValue.serverTimestamp()});
+  note('تم. خلّي الزبون يسجّل "حساب جديد" بنفس رقمه. رصيده القديم: '+(u.balance||0).toLocaleString('ar'))}
+ catch(e){alert('تعذر التنفيذ: '+(e.code||e.message))}}
+async function delU(id){const u=US.find(x=>x.id==id);if(!u)return;
+ if(!await uiConfirm('حذف حساب '+u.name+' ('+(u.balance||0).toLocaleString('ar')+' '+PRICING.currency+' رصيد)؟ استخدمها لتنظيف الحساب القديم بعد نقل رصيده.','حذف',true))return;
+ try{await db.collection('users').doc(id).delete();note('تم حذف الحساب')}catch(e){alert('تعذر الحذف: '+(e.code||e.message))}}
 let cmId=null;
 function charge(id,v){const u=US.find(x=>x.id==id);if(!u)return;cmId=id;$('cmt').textContent='شحن رصيد '+u.name;
  $('cmb').textContent='الرصيد الحالي: '+(u.balance||0).toLocaleString('ar')+' '+PRICING.currency;$('cma').value=v||'';$('cm').hidden=false;setTimeout(()=>$('cma').focus(),100)}

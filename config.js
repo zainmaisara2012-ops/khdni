@@ -17,7 +17,10 @@ const fbApp = window.APP ? firebase.initializeApp(firebaseConfig, window.APP) : 
 const db = fbApp.firestore();
 const auth = fbApp.auth();
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function mail(p,pre){return (pre||'')+String(p).replace(/\D/g,'').replace(/^(963|0+)/,'')+'@'+(pre?'driver.':'')+'khedni.app'}
+function mail(p,pre,g){return (pre||'')+String(p).replace(/\D/g,'').replace(/^(963|0+)/,'')+(g?'_'+g:'')+'@'+(pre?'driver.':'')+'khedni.app'}
+const phoneKey=(p,pre)=>(pre||'')+String(p).replace(/\D/g,'').replace(/^(963|0+)/,'');
+// رقم "جيل" الحساب: الإدارة بترفعه لما الزبون ينسى كلمة السر، فيسجّل حساباً جديداً بنفس الرقم
+async function mailFor(p,pre){let g=0;try{const s=await db.collection('phones').doc(phoneKey(p,pre)).get();if(s.exists)g=s.data().gen||0}catch(e){}return mail(p,pre,g)}
 const STATUS = {new:"بانتظار سائق",accepted:"السائق بالطريق إليك",arrived:"السائق وصل",done:"انتهت الرحلة",cancelled:"ملغاة"};
 function km(a,b){const R=6371,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);
 const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))*1.3}

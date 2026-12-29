@@ -27,7 +27,7 @@ input{background:#ececec;color:#1f1f1f}button{background:#ff7a00;color:#fff;font
 const $=i=>document.getElementById(i);let me=null,N={},M={},shift=null,hb=null,t0=0,tm=null;const ts=()=>firebase.firestore.FieldValue.serverTimestamp();
 function wa(){window.open('https://wa.me/'+ADMIN_WHATSAPP+'?text='+encodeURIComponent('مرحباً، أنا السائق: '+me.name+' - '+me.phone),'_blank')}
 function forgotD(){window.open('https://wa.me/'+ADMIN_WHATSAPP+'?text='+encodeURIComponent('أنا سائق ونسيت الرمز السري. رقمي: '+$('p').value),'_blank')}
-function doLogin(){auth.signInWithEmailAndPassword(mail($('p').value,'d'),$('k').value).catch(e=>alert(
+function doLogin(){mailFor($('p').value,'d').then(m=>auth.signInWithEmailAndPassword(m,$('k').value)).catch(e=>alert(
  ['auth/invalid-credential','auth/user-not-found','auth/wrong-password'].includes(e.code)?'الرقم أو كلمة السر غلط، أو الإدارة لم تضف حسابك بعد':
  e.code=='auth/network-request-failed'?'تأكد من الإنترنت':'خطأ: '+e.code))}
 auth.onAuthStateChanged(async u=>{
