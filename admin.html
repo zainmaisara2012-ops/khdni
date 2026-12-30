@@ -192,6 +192,6 @@ function go(){$('dk').value=localStorage.dpw||'';
    $('so').appendChild(e)});$('n1').textContent=t;$('n2').textContent=dn;$('n3').textContent=sum.toLocaleString('ar');paintD()})}
 </script><script>(function(){const b=document.createElement('div');b.style.cssText='position:fixed;left:12px;right:12px;bottom:16px;background:#d32f2f;color:#fff;border-radius:14px;padding:12px;z-index:9999;display:none;text-align:center;font-family:Cairo,sans-serif';document.body.appendChild(b);
 const f=m=>{b.textContent='في خطأ، جرّب مرة تانية ('+m+')';b.style.display='block';clearTimeout(f.t);f.t=setTimeout(()=>b.style.display='none',5000)};
-addEventListener('error',e=>f(e.message));addEventListener('unhandledrejection',e=>f((e.reason&&e.reason.message)||e.reason))})();
+addEventListener('error',e=>{if(!e.filename||!e.filename.startsWith(location.origin))return;f(e.message)});addEventListener('unhandledrejection',e=>{const r=e.reason,t=String((r&&r.message)||r);if(/onesignal/i.test(t+String((r&&r.stack)||'')))return;f(t)})})();
 function togglePw(id,b){const i=document.getElementById(id),s=i.type=='password';i.type=s?'text':'password';b.textContent=s?'إخفاء':'إظهار'}</script>
 </body></html>

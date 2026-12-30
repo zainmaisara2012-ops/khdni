@@ -138,8 +138,8 @@ select{width:100%;background:#f2f2f2;border:0;border-radius:12px;padding:12px;ma
 <script>
 const $=id=>document.getElementById(id);
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';e.style.background=/خطأ|تعذر|غلط|غير صحيحة|ما قدرت/.test(t)?'#d32f2f':'#1f1f1f';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4500)}
-window.onerror=m=>toast('في خطأ بالتطبيق، جرّب مرة تانية ('+m+')');
-addEventListener('unhandledrejection',e=>toast('في خطأ، جرّب مرة تانية ('+((e.reason&&e.reason.message)||e.reason)+')'));
+window.onerror=(m,src)=>{if(!src||!String(src).startsWith(location.origin))return;toast('في خطأ بالتطبيق، جرّب مرة تانية ('+m+')')};
+addEventListener('unhandledrejection',e=>{const r=e.reason,t=String((r&&r.message)||r),s=String((r&&r.stack)||'');if(/onesignal/i.test(t+s)||/service ?worker/i.test(t))return;toast('في خطأ، جرّب مرة تانية ('+t+')')});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function wa(x){if(ADMIN_WHATSAPP.includes('000000'))return toast('رقم الواتساب غير مضبوط');
 window.open('https://wa.me/'+ADMIN_WHATSAPP+'?text='+encodeURIComponent('مرحباً، بدي تواصل مع إدارة خدني'+(x?'\n'+x:'')),'_blank')}
@@ -235,7 +235,7 @@ $('asub').onclick=async()=>{const p=$('aph').value.trim(),w=$('apw').value,n=$('
 auth.onAuthStateChanged(u=>{if(u&&/@driver\.khedni\.app$/.test(u.email)){auth.signOut();return}
  U=u;$('auth').style.display=u?'none':'flex';if(!u)return;window.initPush&&initPush('customer',u.uid);db.collection('faq').onSnapshot(q=>{EXTRA=q.docs.map(d=>d.data())},()=>{});
  db.collection('settings').doc('pricing').onSnapshot(s=>{if(s.exists){PT=s.data();if(PT.vip)PRICING.vip=PT.vip;if(step==2){base=price(dist);paint()}}},()=>{});
- db.collection('users').doc(u.uid).onSnapshot(s=>{me=s.data()||{};if(!s.exists)db.collection('users').doc(u.uid).set({name:'زبون',phone:'0'+u.email.split('@')[0],balance:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>toast('تعذر حفظ بياناتك: '+e.code));$('mn').textContent=me.name?'أهلاً، '+me.name:'';if(s.exists&&(!me.name||me.name=='زبون')&&me.city&&!window.askedName){window.askedName=1;setTimeout(editProf,700)}$('mph').textContent=(me.city?me.city+' · ':'')+(me.phone||'');$('cs').style.display=(s.exists&&!me.city)?'flex':'none';if(me.city&&CITIES[me.city]&&me.city!=curCity){curCity=me.city;applyCity(!gpsOk)}
+ db.collection('users').doc(u.uid).onSnapshot(s=>{me=s.data()||{};if(!s.exists)db.collection('users').doc(u.uid).set({name:'زبون',phone:/@khedni\.app$/.test(u.email)?'0'+u.email.split('@')[0].replace(/_\d+$/,''):'',balance:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>toast('تعذر حفظ بياناتك: '+e.code));$('mn').textContent=me.name?'أهلاً، '+me.name:'';if(s.exists&&(!me.name||me.name=='زبون')&&me.city&&!window.askedName){window.askedName=1;setTimeout(editProf,700)}$('mph').textContent=(me.city?me.city+' · ':'')+(me.phone||'');$('cs').style.display=(s.exists&&!me.city)?'flex':'none';if(me.city&&CITIES[me.city]&&me.city!=curCity){curCity=me.city;applyCity(!gpsOk)}
   $('mb').textContent=(me.balance||0).toLocaleString('ar')+' '+PRICING.currency;if(step==2)paint()});
  db.collection('orders').where('uid','==',u.uid).onSnapshot(s=>{
   const Ls=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||9e9)-((a.createdAt&&a.createdAt.seconds)||9e9));
